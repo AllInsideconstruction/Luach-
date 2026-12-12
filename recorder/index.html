@@ -129,6 +129,7 @@ main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
 </header>
 
 <main class="wrap">
+  <div id="fatal" class="err" hidden role="alert"></div>
   <!-- RECORD -->
   <section class="panel" data-tab="record" aria-labelledby="newH">
     <div class="phead"><h2 id="newH">New recording</h2><span class="hint">Saved on this phone only</span></div>
@@ -285,15 +286,27 @@ function status(){
 let dbp=null;
 function idb(){
   if(dbp)return dbp;
-  dbp=new Promise((res,rej)=>{const r=indexedDB.open("meeting-recorder",1);
-    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("meetings"))d.createObjectStore("meetings",{keyPath:"id"});};
+  dbp=new Promise((res,rej)=>{const r=indexedDB.open("meeting-recorder",2);
+    r.onupgradeneeded=()=>{const d=r.result;
+      if(!d.objectStoreNames.contains("meetings"))d.createObjectStore("meetings",{keyPath:"id"});
+      // a recording in progress is saved here every few seconds, so nothing is lost if the app is closed or crashes
+      if(!d.objectStoreNames.contains("drafts"))d.createObjectStore("drafts",{keyPath:"id"});
+      if(!d.objectStoreNames.contains("chunks"))d.createObjectStore("chunks",{keyPath:"k"});};
     r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
   return dbp;
 }
-async function tx(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("meetings",mode);const s=t.objectStore("meetings");let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
+const tx=(mode,fn)=>stx("meetings",mode,fn);
+async function stx(store,mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});}
 const dbAll=()=>tx("readonly",s=>s.getAll());
 const dbPut=m=>tx("readwrite",s=>s.put(m));
 const dbDel=id=>tx("readwrite",s=>s.delete(id));
+const chunkRange=id=>IDBKeyRange.bound(id+":",id+":\uffff");
+async function draftDelete(id){try{await stx("chunks","readwrite",s=>s.delete(chunkRange(id)));await stx("drafts","readwrite",s=>s.delete(id));}catch(_){}}
+
+/* errors are shown on screen instead of failing silently */
+function showFatal(msg){const b=$("fatal");b.textContent="Something went wrong: "+msg+". Please tell Claude exactly what this says.";b.hidden=false;}
+window.addEventListener("error",e=>{if(e.message)showFatal(e.message)});
+window.addEventListener("unhandledrejection",e=>{const r=e.reason;showFatal((r&&(r.message||r.name))||String(r))});
 
 /* ---------- recording ---------- */
 const MIMES=["audio/webm;codecs=opus","audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm","audio/ogg;codecs=opus"];
@@ -335,6 +348,8 @@ async function start(){
   }
   rec.start(1000);
   startAt=Date.now();pausedTotal=0;pauseAt=0;startedIso=new Date().toISOString();
+  draft={id:newId(),started:startedIso,mime,pcm:!!rec.take,title:"",notes:"",marks:[],duration:0};seq=0;mrTaken=0;
+  flushT=setInterval(queueFlush,5000);queueFlush();
   tick=setInterval(()=>{$("clock").textContent=fmt(elapsed());status();},250);
   meter();
   if($("keepAwake").checked)awake("rec",true);
@@ -364,8 +379,47 @@ function cleanup(){
   setState("","Ready");
 }
 let saving=false,micLost=false,muteAt=null;
+let draft=null,seq=0,mrTaken=0,flushT=null,flushP=Promise.resolve();
+const queueFlush=()=>{flushP=flushP.then(flush,flush);return flushP};
+async function flush(){
+  const d=draft;if(!d||!rec)return;
+  let b=null;
+  if(d.pcm)b=rec.take();else{const p=chunks.slice(mrTaken);mrTaken=chunks.length;if(p.length)b=new Blob(p,{type:mime});}
+  try{
+    if(b){const k=d.id+":"+String(seq++).padStart(6,"0");await stx("chunks","readwrite",s=>s.put({k,id:d.id,blob:b}));}
+    d.title=$("title").value.trim();d.notes=$("notes").value.trim();d.marks=marks.slice();d.duration=elapsed();
+    await stx("drafts","readwrite",s=>s.put(d));
+  }catch(e){console.warn("Couldn't save the recording so far:",e);}
+}
+// put back any recording that was interrupted before it was saved (app closed, phone restarted, an error)
+async function recover(){
+  let ds=[];try{ds=await stx("drafts","readonly",s=>s.getAll())}catch(_){return []}
+  const ids=[];
+  for(const d of ds){
+    if(draft&&d.id===draft.id)continue;
+    let cs=[];try{cs=await stx("chunks","readonly",s=>s.getAll(chunkRange(d.id)))}catch(_){}
+    const blobs=cs.map(c=>c.blob).filter(Boolean);
+    if(blobs.length){
+      let blob,dur=d.duration||0,type=d.mime;
+      if(d.pcm){const bytes=blobs.reduce((t,b)=>t+b.size,0);blob=new Blob([wavHeader(bytes/2,16000),...blobs],{type:"audio/wav"});dur=Math.round(bytes/32);type="audio/wav";}
+      else blob=new Blob(blobs,{type:d.mime});
+      const when=new Date(d.started);
+      const m={id:newId(),title:(d.title||("Meeting "+when.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+when.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})))+" (recovered)",
+        started:d.started,duration:dur,mime:type,blob,live:"",notes:d.notes||"",marks:d.marks||[],tx:null,recovered:true};
+      try{await dbPut(m);ids.push(m.id);}catch(_){continue;} // keep the draft if it couldn't be saved
+    }
+    await draftDelete(d.id);
+  }
+  return ids;
+}
 async function stopAndSave(){
   if(saving||!rec)return;saving=true;
+  try{await saveRecording();}
+  catch(e){showFatal("the recording couldn't be saved ("+(e&&e.message||e)+"). It will be recovered next time you open the app");try{cleanup()}catch(_){}}
+  finally{saving=false;$("recBtn").disabled=false;}
+}
+async function saveRecording(){
+  clearInterval(flushT);flushT=null;
   if(muteAt!=null){marks.push({t:muteAt,text:"⚠ The phone switched off the microphone here"});muteAt=null;}
   const lost=micLost;const peak=rec.peak;
   const dur=elapsed();
@@ -378,7 +432,7 @@ async function stopAndSave(){
     started:startedIso,duration:dur,mime,blob,live:(finalText+" "+interim).trim(),notes:$("notes").value.trim(),marks:marks.slice(),tx:null};
   cleanup();
   let saved=true;
-  try{await dbPut(m);$("title").value="";$("notes").value="";finalText="";interim="";marks=[];renderMarks();renderLive();}
+  try{await dbPut(m);await flushP;if(draft)await draftDelete(draft.id);draft=null;$("title").value="";$("notes").value="";finalText="";interim="";marks=[];renderMarks();renderLive();}
   catch(e){saved=false;showErr("Couldn't save to the phone's storage, so the recording is being downloaded instead.");download(blob,fileName(m,ext(mime)));}
   $("recBtn").disabled=false;saving=false;
   await load();
@@ -415,7 +469,8 @@ $("importFile").onchange=async e=>{
 };
 async function discard(){
   if(!confirm("Discard this recording? It won't be saved."))return;
-  await finish();chunks=[];cleanup();finalText="";interim="";marks=[];renderMarks();renderLive();
+  clearInterval(flushT);flushT=null;await finish();await flushP;if(draft)await draftDelete(draft.id);draft=null;
+  chunks=[];cleanup();finalText="";interim="";marks=[];renderMarks();renderLive();
 }
 $("recBtn").onclick=()=>{rec?stopAndSave():start()};
 $("pauseBtn").onclick=pause;
@@ -430,6 +485,12 @@ function audioGraph(){
   catch(_){actx=null;micSrc=null;}
 }
 // Records 16 kHz mono 16-bit PCM and hands back a WAV file; same shape as a MediaRecorder
+function wavHeader(samples,rate){
+  const h=new DataView(new ArrayBuffer(44));const w=(o,str)=>{for(let i=0;i<str.length;i++)h.setUint8(o+i,str.charCodeAt(i))};
+  w(0,"RIFF");h.setUint32(4,36+samples*2,true);w(8,"WAVE");w(12,"fmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
+  h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,"data");h.setUint32(40,samples*2,true);
+  return h;
+}
 function pcmRecorder(ctx,src){
   const RATE=16000,ratio=ctx.sampleRate/RATE,parts=[];
   const r={state:"inactive",mimeType:"audio/wav",peak:0,ondataavailable:null,onstop:null};
@@ -451,14 +512,13 @@ function pcmRecorder(ctx,src){
   r.pause=()=>{r.state="paused"};
   r.resume=()=>{r.state="recording"};
   r.requestData=()=>{};
+  let taken=0; // raw samples not yet saved to the phone's storage
+  r.take=()=>{const p=parts.slice(taken);taken=parts.length;return p.length?new Blob(p,{type:"application/octet-stream"}):null};
   r.stop=()=>{
     if(r.state==="inactive")return;r.state="inactive";
     try{src.disconnect(proc);proc.disconnect();hush.disconnect();}catch(_){}
-    const len=parts.reduce((t,c)=>t+c.length,0),h=new DataView(new ArrayBuffer(44));
-    const w=(o,str)=>{for(let i=0;i<str.length;i++)h.setUint8(o+i,str.charCodeAt(i))};
-    w(0,"RIFF");h.setUint32(4,36+len*2,true);w(8,"WAVE");w(12,"fmt ");h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
-    h.setUint32(24,RATE,true);h.setUint32(28,RATE*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,"data");h.setUint32(40,len*2,true);
-    const blob=new Blob([h,...parts],{type:"audio/wav"});parts.length=0;
+    const len=parts.reduce((t,c)=>t+c.length,0);
+    const blob=new Blob([wavHeader(len,RATE),...parts],{type:"audio/wav"});parts.length=0;
     if(r.ondataavailable)r.ondataavailable({data:blob});
     setTimeout(()=>{if(r.onstop)r.onstop()},0);
   };
@@ -594,7 +654,7 @@ function render(){
   $("count").textContent=all.length?all.length+" saved":"";$("allNotes").hidden=!rows.length;$("allNotes").textContent=q?"Save these to Notes":"Save all to Notes";
   for(const [id,u] of urls){if(!all.some(m=>m.id===id)){URL.revokeObjectURL(u);urls.delete(id);}}
   if(!rows.length){$("list").innerHTML=`<div class="empty">${all.length?"No meetings match that search.":"No meetings recorded yet. Your recordings will be listed here."}</div>`;return;}
-  $("list").innerHTML=rows.map(m=>{
+  $("list").innerHTML=rows.map(m=>{try{
     if(!urls.has(m.id))urls.set(m.id,URL.createObjectURL(m.blob));
     const d=new Date(m.started);
     const mk=(m.marks||[]).map(k=>`<div><button type="button" class="ts num" data-seek="${m.id}" data-t="${k.t}">${fmt(k.t)}</button><span>${esc(k.text)}</span></div>`).join("");
@@ -615,7 +675,7 @@ function render(){
         <button type="button" class="btn ghost" data-act="rename">Rename</button>
         <button type="button" class="btn danger" data-act="delete">Delete</button>
       </div>
-    </article>`;
+    </article>`;}catch(e){return `<article class="item"><div class="err">Couldn't show "${esc(m&&m.title)}": ${esc(e.message)}</div></article>`;}
   }).join("");
   // Chrome's recordings have no length in the file; make the player work it out so seeking works
   document.querySelectorAll("#list audio").forEach(a=>{
@@ -701,7 +761,12 @@ if("serviceWorker" in navigator){
   });
 }
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-load();
+(async()=>{
+  const ids=await recover();
+  await load();
+  if(ids.length){go("meetings");$("notesMsg").textContent=`${ids.length===1?"A recording":ids.length+" recordings"} that hadn't finished saving ${ids.length===1?"was":"were"} recovered and added below.`;
+    if($("autoTx").checked)ids.forEach(queueTx);}
+})();
 })();
 </script>
 </body>

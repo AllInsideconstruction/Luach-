@@ -307,6 +307,13 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
 .slb i{display:block;width:70%;min-height:2px;background:var(--techelet);border-radius:4px 4px 2px 2px}
 .slsub{display:grid;grid-template-columns:7rem minmax(0,1fr) 4.5rem;gap:10px;align-items:center;margin-top:6px;font-size:.9rem}
 .sl-li{grid-template-columns:4rem minmax(0,1fr) auto!important;align-items:center}
+.shcat{margin-bottom:12px}.shcat .label{margin-bottom:4px}
+.shitem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.shbox{width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;color:var(--techelet-ink);font-weight:700;padding:0}
+.shitem.done .shbox{background:var(--good);border-color:var(--good)}
+.shitem.done .shname{text-decoration:line-through;color:var(--muted)}
+.shname{overflow-wrap:anywhere}
+#shop-staples .chip.on{background:var(--good-soft);border-color:var(--good);color:var(--good)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -332,7 +339,7 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
   <nav class="tabs" role="tablist" id="tabs">
     <button role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
     <button role="tab" data-tab="calendar" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Calendar</button>
-    <button role="tab" data-tab="learning" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Learning</button>
+    <button role="tab" data-tab="shopping" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="17.5" cy="20" r="1.3"/></svg>Shopping</button>
     <button role="tab" data-tab="siddur" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z"/><path d="M5 19a2 2 0 0 1 2-2h12"/><path d="M12 7v6M9.5 9h5"/></svg>Siddur</button>
     <button role="tab" data-tab="tools" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5-5z"/><path d="M3 21l6-6"/></svg>Tools</button>
   </nav>
@@ -360,10 +367,8 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
             <header><h2>Coming up</h2><button class="btn ghost" data-go="calendar">Full calendar</button></header>
             <ul class="evlist" id="upcoming"></ul>
           </div>
-          <div class="panel">
-            <header><h2>Today's learning</h2><button class="btn ghost" data-go="learning">Open</button></header>
-            <div id="learn-mini" class="evlist"></div>
-          </div>
+          <div class="panel" id="shop-mini"></div>
+          <div id="learn-mini" hidden></div>
         </div>
       </div>
     </section>
@@ -440,15 +445,44 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
       <div class="panel" id="chumash" style="margin-top:20px"></div>
       <div class="panel" id="ksa" style="margin-top:20px"></div>
       <div class="panel" id="my" style="margin-top:20px"></div>
-      <div class="panel" id="tikkun" style="margin-top:20px"></div>
-      <div class="panel" id="reader" style="margin-top:20px"></div>
       <p class="small muted" style="margin-top:14px">Tap a square to mark a past day. Ha'amek Davar follows this week's parasha, one aliyah a day from Sunday (Rishon) to Shabbat (Shevi'i). Kitzur Shulchan Aruch goes one siman at a time from where you are up to; marking a siman learned moves you to the next. Mesilat Yesharim goes one perek at a time, starting from the introduction. Tikkun HaKlali is the ten Tehillim, with its own daily check. Tehillim follows the monthly cycle by Hebrew date. Tehillim text: Westminster Leningrad Codex, shown with vowels and reading the keri.</p>
+    </section>
+
+    <section id="v-shopping" data-view hidden>
+      <div class="grid two">
+        <div class="col">
+          <div class="panel">
+            <header><div><h2>Shabbos shopping</h2><div class="small muted" id="shop-for"></div></div><span class="small muted" id="shop-count"></span></header>
+            <form class="form" id="shop-form" autocomplete="off" style="margin-top:0;padding-top:0;border-top:0">
+              <label class="field" style="grid-column:1/-1"><span>Add an item</span><input type="text" id="sh-name" maxlength="60" required placeholder="e.g. 2 challahs, grape juice"></label>
+              <label class="field"><span>Section</span><select id="sh-cat"></select></label>
+              <button class="btn primary" type="submit">Add</button>
+            </form>
+            <div id="shop-list" style="margin-top:14px"></div>
+            <div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+              <button class="btn" id="shop-share" type="button">Send the list</button>
+              <button class="btn" id="shop-clear" type="button">Remove ticked items</button>
+              <button class="btn ghost" id="shop-reset" type="button">Untick all for next week</button>
+            </div>
+            <div class="small muted" id="shop-msg" role="status" style="margin-top:6px"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <header><h2>Quick add</h2><span class="small muted">Tap to add to the list</span></header>
+            <div class="chips" id="shop-staples"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section id="v-siddur" data-view hidden>
       <div id="sid-home" class="col">
         <div class="panel sid-now" id="sid-now"></div>
         <div class="panel" id="sid-notes"></div>
+        <div class="panel quickpray"><header><h2>Quick open</h2></header><div class="links"><button class="btn primary" data-prayer="birchat-hamazon">ברכת המזון · Birkat Hamazon</button><button class="btn" data-prayer="mealtime-blessings">Brachos for food</button><button class="btn" data-go-reader>תהלים · Tehillim</button><button class="btn" data-go-tikkun>תיקון הכללי · Tikkun HaKlali</button></div></div>
+        <div class="panel" id="reader"></div>
+        <div class="panel" id="tikkun"></div>
         <div class="sid-groups" id="sid-index"><div class="empty">Opening the siddur…</div></div>
         <p class="small muted">Nusach Sefard, from Sefaria's open siddur texts.</p>
       </div>
@@ -509,6 +543,7 @@ const CITIES = [
 const DEFAULTS = {
   settings:{loc:{name:"London",lat:51.5074,lon:-0.1278,tz:"Europe/London",il:false,src:"default"},candleMins:18,havdalah:"tzeit",meatWait:360,currency:"£",tzGoal:100,autoLoc:true},
   dates:{items:[]},
+  shopping:{items:[]},
   learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{}},parsha:{},ksa:{pos:1},my:{pos:0}},
   reminders:{items:[]},
   davening:{log:{}},
@@ -517,9 +552,9 @@ const DEFAULTS = {
   timer:{start:null,wait:null,kind:"meat"},
   omer:{counted:{}},
   schedule:{edited:false, blocks:[
-    {k:"sleep",l:"Sleep",s:"23:00",e:"06:30"},{k:"daven",l:"Shacharit",s:"06:45",e:"07:45"},{k:"learn",l:"Morning seder",s:"07:45",e:"08:30"},
-    {k:"work",l:"Work",s:"09:00",e:"13:00"},{k:"rest",l:"Lunch",s:"13:00",e:"13:45"},{k:"work",l:"Work",s:"13:45",e:"17:30"},
-    {k:"daven",l:"Mincha & Maariv",s:"17:30",e:"18:15"},{k:"rest",l:"Family & supper",s:"18:15",e:"20:00"},{k:"learn",l:"Evening seder",s:"20:00",e:"21:30"},{k:"rest",l:"Wind down",s:"21:30",e:"23:00"}]}
+    {k:"sleep",l:"Sleep",s:"23:00",e:"06:30"},{k:"daven",l:"Davening",s:"07:00",e:"07:30"},{k:"work",l:"Morning",s:"07:30",e:"13:00"},
+    {k:"rest",l:"Lunch",s:"13:00",e:"13:45"},{k:"work",l:"Afternoon",s:"13:45",e:"17:30"},{k:"rest",l:"Family & supper",s:"17:30",e:"20:00"},
+    {k:"rest",l:"Evening",s:"20:00",e:"22:00"},{k:"rest",l:"Wind down",s:"22:00",e:"23:00"}]}
 };
 const AREAS = Object.keys(DEFAULTS);
 const S = {};
@@ -881,8 +916,8 @@ function renderTikkun(){
     <div class="tehillim" style="--tsize:${tsize}rem">${body}</div>
     <div class="reader-foot"><span class="small muted">Opening (הריני מקשר, לכו נרננה), Psalms ${TIKKUN.join(", ")}, then the closing pesukim (14:7, 37:39–40).</span><button class="btn ${done?"":"primary"}" data-learn="tikkun" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Said today ✓":"Mark Tikkun HaKlali said"}</button></div>`;
 }
-function goTikkun(){ showTab("learning"); renderTikkun(); setTimeout(()=>$("#tikkun").scrollIntoView({behavior:"smooth",block:"start"}),30); }
-function goReader(){ showTab("learning"); readerChapter=null; renderReader(); setTimeout(()=>$("#reader").scrollIntoView({behavior:"smooth",block:"start"}),30); }
+function goTikkun(){ showTab("siddur"); renderTikkun(); setTimeout(()=>$("#tikkun").scrollIntoView({behavior:"smooth",block:"start"}),30); }
+function goReader(){ showTab("siddur"); readerChapter=null; renderReader(); setTimeout(()=>$("#reader").scrollIntoView({behavior:"smooth",block:"start"}),30); }
 
 /* ---------- chumash ha'amek davar ---------- */
 const HDCACHE={}; let chN=null, chJump=false;
@@ -1612,8 +1647,48 @@ document.addEventListener("submit", async e=>{
   }
 });
 
+/* ---------- Shabbos shopping ---------- */
+const SHOP_CATS=["Bakery","Meat & fish","Fruit & veg","Dairy & eggs","Groceries","Drinks & wine","Household","Other"];
+const STAPLES=[["Challah","Bakery"],["Cake","Bakery"],["Chicken","Meat & fish"],["Meat","Meat & fish"],["Fish","Meat & fish"],["Potatoes","Fruit & veg"],["Onions","Fruit & veg"],["Salad","Fruit & veg"],["Fruit","Fruit & veg"],["Eggs","Dairy & eggs"],["Grape juice","Drinks & wine"],["Wine","Drinks & wine"],["Shabbos candles","Household"],["Havdalah candle","Household"],["Foil trays","Household"],["Paper plates","Household"],["Napkins","Household"]];
+function nextShabbos(){ const t=tzNow(); const fri=addDays(t,(5-t.getDay()+7)%7); let candles=null; try{ candles=new Date(zman(fri).sunset().getTime()-S.settings.candleMins*60000); }catch(e){} let parsha=""; try{ const pl=weekPlan(t); if(pl) parsha=pl.en; }catch(e){} return {fri, candles, parsha}; }
+function renderShopping(){
+  const sel=$("#sh-cat"); if(sel && !sel.options.length) sel.innerHTML=SHOP_CATS.map(c=>`<option>${esc(c)}</option>`).join("");
+  const I=S.shopping.items, left=I.filter(x=>!x.done).length, sh=nextShabbos();
+  if($("#shop-for")) $("#shop-for").textContent="For Shabbos"+(sh.parsha?" "+sh.parsha:"")+" · "+fmtDay(sh.fri,{weekday:"long",day:"numeric",month:"short"})+(sh.candles?" · candles "+fmtTime(sh.candles):"");
+  if($("#shop-count")) $("#shop-count").textContent=I.length?(left?left+" to buy":"All bought ✓"):"";
+  const el=$("#shop-list"); if(el){
+    el.innerHTML = I.length ? SHOP_CATS.filter(c=>I.some(x=>x.cat===c)).map(c=>`<div class="shcat"><div class="label">${esc(c)}</div>${I.filter(x=>x.cat===c).map(x=>`<div class="shitem${x.done?" done":""}"><button type="button" class="shbox" data-shop-toggle="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${x.done?"Bought":"Not bought yet"}: ${esc(x.name)}">${x.done?"✓":""}</button><span class="shname">${esc(x.name)}</span><button type="button" class="btn ghost danger small" data-shop-del="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button></div>`).join("")}</div>`).join("")
+      : `<div class="empty">The list is empty. Add items above, or tap the usual Shabbos things under Quick add.</div>`;
+  }
+  const st=$("#shop-staples"); if(st){ const have=new Set(I.map(x=>x.name.toLowerCase())); st.innerHTML=STAPLES.map(([n,c])=>`<button type="button" class="chip${have.has(n.toLowerCase())?" on":""}" data-staple="${esc(n)}" data-staple-cat="${esc(c)}">${have.has(n.toLowerCase())?"✓ ":"+ "}${esc(n)}</button>`).join(""); }
+  renderShopMini();
+}
+function renderShopMini(){
+  const el=$("#shop-mini"); if(!el) return; const I=S.shopping.items, left=I.filter(x=>!x.done);
+  el.innerHTML=`<header><h2>Shabbos shopping</h2><button class="btn ghost" data-go="shopping">Open list</button></header>`+
+    (I.length?(left.length?`<div>${left.length} to buy: <span class="muted">${esc(left.slice(0,6).map(x=>x.name).join(", "))}${left.length>6?"…":""}</span></div>`:`<div>Everything's bought ✓</div>`)
+      :`<div class="empty">No list yet. Open the list to add what you need for Shabbos.</div>`);
+}
+function shopAdd(name,cat){ name=String(name||"").trim(); if(!name) return; if(S.shopping.items.some(x=>x.name.toLowerCase()===name.toLowerCase()&&!x.done)){ toast(name+" is already on the list"); return; } S.shopping.items.push({id:uid(),name,cat:SHOP_CATS.includes(cat)?cat:"Other",done:false}); save("shopping"); renderShopping(); }
+function shopText(){ const I=S.shopping.items.filter(x=>!x.done), sh=nextShabbos(); return "Shabbos shopping"+(sh.parsha?" ("+sh.parsha+")":"")+"\n"+SHOP_CATS.filter(c=>I.some(x=>x.cat===c)).map(c=>"\n"+c+":\n"+I.filter(x=>x.cat===c).map(x=>"• "+x.name).join("\n")).join("\n"); }
+document.addEventListener("click", async e=>{
+  const t=e.target.closest("button"); if(!t) return;
+  if(t.dataset.shopToggle){ const x=S.shopping.items.find(i=>i.id===t.dataset.shopToggle); if(x){ x.done=!x.done; save("shopping"); renderShopping(); } return; }
+  if(t.dataset.shopDel){ S.shopping.items=S.shopping.items.filter(i=>i.id!==t.dataset.shopDel); save("shopping"); return renderShopping(); }
+  if(t.dataset.staple){ const n=t.dataset.staple; const x=S.shopping.items.find(i=>i.name.toLowerCase()===n.toLowerCase()); if(x){ S.shopping.items=S.shopping.items.filter(i=>i!==x); save("shopping"); return renderShopping(); } return shopAdd(n,t.dataset.stapleCat); }
+  if(t.id==="shop-clear"){ const n=S.shopping.items.filter(x=>x.done).length; S.shopping.items=S.shopping.items.filter(x=>!x.done); save("shopping"); renderShopping(); $("#shop-msg").textContent=n?"Removed "+n+" ticked item"+(n>1?"s":"")+".":"Nothing was ticked."; return; }
+  if(t.id==="shop-reset"){ S.shopping.items.forEach(x=>x.done=false); save("shopping"); renderShopping(); $("#shop-msg").textContent="Everything is unticked, ready for next week."; return; }
+  if(t.id==="shop-share"){ const text=shopText(); const msg=$("#shop-msg");
+    if(!S.shopping.items.some(x=>!x.done)){ msg.textContent="There's nothing left to buy."; return; }
+    try{ if(navigator.share){ await navigator.share({title:"Shabbos shopping",text}); msg.textContent="Sent."; return; } }catch(err){ if(err&&err.name==="AbortError") return; }
+    try{ await navigator.clipboard.writeText(text); msg.textContent="Copied. Paste it into WhatsApp or a message."; }catch(err){ msg.textContent="Couldn't copy here. Select the items on screen and copy them instead."; }
+    return; }
+});
+document.addEventListener("click", e=>{ const t=e.target.closest("button"); if(!t) return; if(t.hasAttribute("data-go-reader")) return goReader(); if(t.hasAttribute("data-go-tikkun")) return goTikkun(); });
+document.addEventListener("submit", e=>{ if(e.target.id!=="shop-form") return; e.preventDefault(); shopAdd($("#sh-name").value,$("#sh-cat").value); $("#sh-name").value=""; $("#sh-name").focus(); });
+
 /* ---------- tabs ---------- */
-const TABS=["today","calendar","learning","siddur","tools"];
+const TABS=["today","calendar","shopping","siddur","tools"];
 function showTab(id){
   if(!TABS.includes(id)) id="today";
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===id));
@@ -1699,7 +1774,7 @@ $("#df-date").addEventListener("input", dfPreview); $("#df-sunset").addEventList
 
 /* ---------- boot ---------- */
 function renderAll(){
-  const parts=[renderLocbar,renderRing,renderHeader,renderZmanim,renderShabbat,renderUpcoming,renderLearnMini,renderCalendar,renderMyDates,renderLearning,renderChumash,renderKsa,renderMy,renderTikkun,renderReader,renderTimer,renderOmer,renderTz,renderBrachot,renderDaven,renderTodayRem,renderRemPanel,renderStudyLog,checkDue];
+  const parts=[renderLocbar,renderRing,renderHeader,renderZmanim,renderShabbat,renderUpcoming,renderLearnMini,renderCalendar,renderMyDates,renderLearning,renderChumash,renderKsa,renderMy,renderTikkun,renderReader,renderTimer,renderOmer,renderTz,renderBrachot,renderShopping,renderDaven,renderTodayRem,renderRemPanel,renderStudyLog,checkDue];
   for(const p of parts){ try{ p(); }catch(err){ console.error(p.name, err); } }
 }
 migrateOldLuach();

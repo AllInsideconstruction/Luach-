@@ -1704,8 +1704,14 @@ rebuildLoc();
 renderAll();
 try{ $("#rf-date").value=ymd(tzNow()); $("#sl-date").value=ymd(tzNow()); }catch(e){}
 connectGoogle();
+/* a link like #mark-my-0-16 saves a Mesilat Yesharim place: section 0 (introduction), after paragraph 16 */
+let markedJump=false;
+try{ const mk=(location.hash||"").match(/^#mark-my-(\d+)-(\d+)$/); if(mk){ const n=Math.min(26,+mk[1]), para=Math.max(1,+mk[2]);
+  S.learning.my.bm={n, p:para-1}; if(S.learning.my.pos>n) S.learning.my.pos=n; save("learning"); markedJump=true;
+  history.replaceState(null,"","#learning"); setTimeout(()=>toast("Place saved: "+(n===0?"Introduction":"Perek "+n)+", after paragraph "+para),600); } }catch(e){}
 let initial="today"; try{ initial = (location.hash||"").slice(1) || sessionStorage.getItem("luach:tab") || "today"; }catch(e){}
 showTab(initial);
+if(markedJump){ try{ renderLearning(); renderLearnMini(); goMy(); }catch(e){} }
 setInterval(()=>{ if(S.timer.start && !document.hidden && !$("#v-tools").hidden) renderTimer(); }, 1000);
 setInterval(()=>{ renderHeader(); renderZmanim(); try{ renderRing(); }catch(e){} try{ checkDue(); renderTodayRem(); }catch(e){} }, 60000);
 connectStore().then(autoLocate, autoLocate);

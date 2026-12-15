@@ -552,7 +552,7 @@ const DEFAULTS = {
   timer:{start:null,wait:null,kind:"meat"},
   omer:{counted:{}},
   schedule:{edited:false, blocks:[
-    {k:"sleep",l:"Sleep",s:"23:00",e:"06:30"},{k:"daven",l:"Davening",s:"07:00",e:"07:30"},{k:"work",l:"Morning",s:"07:30",e:"13:00"},
+    {k:"sleep",l:"Sleep",s:"23:00",e:"07:00"},{k:"work",l:"Morning",s:"07:00",e:"13:00"},
     {k:"rest",l:"Lunch",s:"13:00",e:"13:45"},{k:"work",l:"Afternoon",s:"13:45",e:"17:30"},{k:"rest",l:"Family & supper",s:"17:30",e:"20:00"},
     {k:"rest",l:"Evening",s:"20:00",e:"22:00"},{k:"rest",l:"Wind down",s:"22:00",e:"23:00"}]}
 };
@@ -563,6 +563,7 @@ function merge(def, v){ if(!v || typeof v!=="object" || Array.isArray(def)) retu
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem("leah:"+k)); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem("leah:"+k, JSON.stringify(v)); }catch(e){} }
 for(const a of AREAS) S[a] = merge(DEFAULTS[a], lsGet(a));
+if(!S.schedule.edited) S.schedule=clone(DEFAULTS.schedule);
 
 const store = {db:null, uid:null, mode:"local", timers:{}};
 function save(area){
@@ -977,7 +978,7 @@ function el_key_reset(){ $("#chumash").dataset.key=""; }
 function goChumash(){ showTab("learning"); chN=null; chJump=true; el_key_reset(); renderChumash(); setTimeout(()=>{ const m=document.querySelector(".pasuk.marked"); (m||$("#chumash")).scrollIntoView({behavior:"smooth",block:"start"}); },30); }
 
 /* ---------- day ring ---------- */
-const CATS={work:["Work","var(--c-work)"],learn:["Learning","var(--c-learn)"],daven:["Davening","var(--c-daven)"],rest:["Resting","var(--c-rest)"],sleep:["Sleep","var(--c-sleep)"]};
+const CATS={work:["Busy","var(--c-work)"],rest:["Resting","var(--c-rest)"],sleep:["Sleep","var(--c-sleep)"]};
 const toMin = t => { const [h,m]=String(t).split(":").map(Number); return ((h||0)*60+(m||0))%1440; };
 const fromMin = m => pad(Math.floor(((m%1440)+1440)%1440/60))+":"+pad(((m%60)+60)%60);
 const durOf = b => { let d=toMin(b.e)-toMin(b.s); if(d<=0) d+=1440; return d; };

@@ -1,0 +1,1 @@
+{"name": "Yehuda's Luach", "short_name": "Luach", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#ffffff", "theme_color": "#1d3a6b", "icons": [{"src": "luach-icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "luach-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}

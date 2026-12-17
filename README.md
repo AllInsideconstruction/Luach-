@@ -21,8 +21,11 @@ Tick "Also add to my phone's calendar" when saving a reminder, or tap **Alert my
 ## Location
 The app asks the phone for its position each time it opens and looks up the town name (it sends the rough position to BigDataCloud's free lookup service). You can also pick a city or enter coordinates. It never runs in the background or keeps a history of where you've been.
 
+## Works offline
+Once it has opened with internet, the whole app (siddur, Chumash, Kitzur, Mesilat Yesharim) is saved on the phone and opens with no signal. Add it to the home screen from Safari's Share menu. When you're online it picks up new versions by itself.
+
 ## Where your data is saved
-In this browser on this phone only. It doesn't sync with the claude.ai version. Clearing the browser's site data deletes it.
+In this browser on this phone only. It doesn't sync with the claude.ai version by itself: use **Tools → Move my data** to copy your data from one to the other. Clearing the browser's site data deletes it.
 
 ## Text sources
 - Calendar, zmanim, parsha and Daf Yomi: @hebcal/core, bundled in the page.

@@ -1,5 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Luach"><meta name="theme-color" content="#1d3a6b"><link rel="apple-touch-icon" href="luach-icon-180.png"><link rel="icon" href="luach-icon-192.png"></head><body>
 <title>Yehuda's Luach</title>
+<meta name="claude:search" content="A personal Jewish calendar app with zmanim, Shabbat times, chagim, a daily learning tracker, a weekday siddur and handy tools. It works on a phone, keeps its texts on the device for offline use and syncs your entries to your account.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -461,6 +462,13 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
         </div>
         <div class="col">
           <div class="panel" id="brachot-panel"></div>
+          <div class="panel" id="xfer-panel"><header><h2>Move my data</h2></header>
+            <p class="small muted">Copy your settings, learning, schedule and logs here, then paste them into the other copy of the Luach (the claude.ai one or the offline one) and press Load.</p>
+            <div class="row"><button class="btn primary" type="button" id="xfer-copy">Copy my data</button></div>
+            <label class="field" style="margin-top:12px"><span>Paste data from the other copy</span><textarea id="xfer-in" rows="3" style="width:100%;font-size:16px" placeholder="Paste here"></textarea></label>
+            <div class="row" style="margin-top:8px"><button class="btn" type="button" id="xfer-load">Load this data</button></div>
+            <p class="small muted" id="xfer-msg"></p>
+          </div>
         </div>
       </div>
     </section>
@@ -502,6 +510,24 @@ const CITIES = [
   ["Jerusalem",31.7780,35.2354,"Asia/Jerusalem",1],["Bnei Brak",32.0807,34.8338,"Asia/Jerusalem",1],["Tel Aviv",32.0853,34.7818,"Asia/Jerusalem",1]
 ];
 
+/* ---------- offline: keep texts on this phone ---------- */
+const OFF={db:null};
+function offDb(){ if(OFF.db) return OFF.db; OFF.db=new Promise((res,rej)=>{ try{ const q=indexedDB.open("luach-offline",1); q.onupgradeneeded=()=>q.result.createObjectStore("files"); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }catch(e){ rej(e); } }).catch(e=>null); return OFF.db; }
+async function offGet(p){ const d=await offDb(); if(!d) return null; return new Promise(r=>{ try{ const q=d.transaction("files").objectStore("files").get(p); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }catch(e){ r(null); } }); }
+async function offPut(p,v){ const d=await offDb(); if(!d) return; return new Promise(r=>{ try{ const t=d.transaction("files","readwrite"); t.objectStore("files").put(v,p); t.oncomplete=t.onerror=t.onabort=()=>r(); }catch(e){ r(); } }); }
+async function getJSON(p){
+  try{ const r=await fetch(p,{cache:"no-cache"}); if(!r.ok) throw new Error(r.status); const j=await r.json(); offPut(p,j); return j; }
+  catch(e){ const c=await offGet(p); if(c) return c; throw e; }
+}
+const OFF_FILES=["siddur.json","my.json",...[0,1,2,3,4,5,6,7,8].map(i=>"ksa/"+i+".json"),...["achrei-mot","balak","bamidbar","bechukotai","beha-alotcha","behar","bereshit","beshalach","bo","chayei-sara","chukat","devarim","eikev","emor","ha-azinu","kedoshim","ki-tavo","ki-teitzei","ki-tisa","korach","lech-lecha","masei","matot","metzora","miketz","mishpatim","nasso","nitzavim","noach","pekudei","pinchas","re-eh","sh-lach","shemot","shmini","shoftim","tazria","terumah","tetzaveh","toldot","tzav","vaera","vaetchanan","vayakhel","vayechi","vayeilech","vayera","vayeshev","vayetzei","vayigash","vayikra","vayishlach","vezot-haberakhah","yitro"].map(n=>"hd/"+n+".json")];
+async function offPrefetch(){
+  if(!navigator.onLine) return;
+  let had={}; try{ had=JSON.parse(localStorage.getItem("luach:offfiles"))||{}; }catch(e){}
+  for(const p of OFF_FILES){
+    if(had[p] && Date.now()-had[p]<7*864e5) continue;
+    try{ const r=await fetch(p); if(!r.ok) continue; await offPut(p, await r.json()); had[p]=Date.now(); try{ localStorage.setItem("luach:offfiles",JSON.stringify(had)); }catch(e){} }catch(e){ return; }
+  }
+}
 /* ---------- state + storage ---------- */
 const DEFAULTS = {
   settings:{loc:{name:"London",lat:51.5074,lon:-0.1278,tz:"Europe/London",il:false,src:"default"},candleMins:18,havdalah:"tzeit",meatWait:360,currency:"£",tzGoal:100,autoLoc:true},
@@ -526,17 +552,22 @@ function lsGet(k){ try{ return JSON.parse(localStorage.getItem("luach:"+k)); }ca
 function lsSet(k,v){ try{ localStorage.setItem("luach:"+k, JSON.stringify(v)); }catch(e){} }
 for(const a of AREAS) S[a] = merge(DEFAULTS[a], lsGet(a));
 
-const store = {db:null, uid:null, mode:"local", timers:{}};
+const store = {db:null, uid:null, mode:"local", timers:{}, warned:false};
+function dirtyGet(){ try{ return JSON.parse(localStorage.getItem("luach:dirty"))||{}; }catch(e){ return {}; } }
+function dirtySet(a,on){ const d=dirtyGet(); if(on) d[a]=Date.now(); else delete d[a]; try{ localStorage.setItem("luach:dirty",JSON.stringify(d)); }catch(e){} }
+function pushArea(area){
+  return store.db.doc("data/users/"+store.uid+"/"+area).set(clone(S[area])).then(()=>{ dirtySet(area,false); store.warned=false; }).catch(err=>{
+    if(!store.warned){ store.warned=true; toast(navigator.onLine?"Couldn't reach your account. Saved on this phone; it will sync later.":"Offline: saved on this phone. It will sync when you're back online."); }
+  });
+}
 function save(area){
   lsSet(area, S[area]);
+  if(store.booted) dirtySet(area,true);
   if(!store.db || !store.uid) return;
   clearTimeout(store.timers[area]);
-  store.timers[area] = setTimeout(()=>{
-    store.db.doc("data/users/"+store.uid+"/"+area).set(clone(S[area])).catch(err=>{
-      toast("Couldn't save to your account. It's kept in this browser for now.");
-    });
-  }, 500);
+  store.timers[area] = setTimeout(()=>pushArea(area), 500);
 }
+function syncDirty(){ if(!store.db || !store.uid) return; for(const a of Object.keys(dirtyGet())) if(AREAS.includes(a)) pushArea(a); }
 async function connectStore(){
   if(!window.claude || !window.claude.use) return;
   try{
@@ -548,6 +579,7 @@ async function connectStore(){
     let changed = false;
     for(const a of AREAS){
       try{
+        if(dirtyGet()[a] && lsGet(a)){ pushArea(a); continue; }
         const snap = await db.doc("data/users/"+id+"/"+a).get();
         if(snap.exists){ S[a] = merge(DEFAULTS[a], clone(snap.data())); lsSet(a, S[a]); changed = true; }
         else if(lsGet(a)) save(a);
@@ -801,7 +833,7 @@ function renderReader(){
 }
 /* ---------- kitzur shulchan aruch ---------- */
 const KSACACHE={}; let ksaView=null; // null = current siman
-function loadKsa(n){ const f=Math.floor((n-1)/25); return KSACACHE[f] || (KSACACHE[f]=fetch("ksa/"+f+".json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ delete KSACACHE[f]; throw e; })); }
+function loadKsa(n){ const f=Math.floor((n-1)/25); return KSACACHE[f] || (KSACACHE[f]=getJSON("ksa/"+f+".json").catch(e=>{ delete KSACACHE[f]; throw e; })); }
 function renderKsa(){
   const el=$("#ksa"); if(!el) return;
   const pos=S.learning.ksa.pos, n=ksaView||pos, today=tzNow(), done=!!(S.learning.log.ksa||{})[ymd(today)];
@@ -849,8 +881,8 @@ function renderMy(){
     if(myJump && bm && bm.n===n){ myJump=false; setTimeout(()=>{ const m=document.getElementById("my-p"+bm.p); m&&m.scrollIntoView({block:"start"}); },60); } };
   if(MYP) return draw();
   el.innerHTML=head+`<div class="empty">Loading…</div>`;
-  fetch("my.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>{ MYP=j; renderMy(); })
-    .catch(()=>{ el.innerHTML=head+`<div class="empty">Mesilat Yesharim didn't load. Check your connection and try again.</div>`; });
+  getJSON("my.json").then(j=>{ MYP=j; renderMy(); })
+    .catch(()=>{ el.innerHTML=head+`<div class="empty">Mesilat Yesharim isn't saved on this phone yet. Open it once with internet and it will work offline after that.</div>`; });
 }
 function myDone(n){
   const L=S.learning; if(n!==L.my.pos) return;
@@ -894,7 +926,7 @@ function setBookmark(c,v){
 }
 let chShow={o:true,r:true,h:true}; try{ Object.assign(chShow, JSON.parse(localStorage.getItem("luach:chshow"))||{}); }catch(e){}
 const slugOf = p => p.toLowerCase().replace(/[^a-z0-9]+/g,"-");
-function loadParsha(names){ return Promise.all(names.map(n=>HDCACHE[n] || (HDCACHE[n]=fetch("hd/"+slugOf(n)+".json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ delete HDCACHE[n]; throw e; })))); }
+function loadParsha(names){ return Promise.all(names.map(n=>HDCACHE[n] || (HDCACHE[n]=getJSON("hd/"+slugOf(n)+".json").catch(e=>{ delete HDCACHE[n]; throw e; })))); }
 const cv = s => s.split(":").map(Number);
 const inRange = (c,v,a) => { const [c1,v1]=cv(a.b), [c2,v2]=cv(a.e); return (c>c1||(c===c1&&v>=v1)) && (c<c2||(c===c2&&v<=v2)); };
 function renderChumash(){
@@ -1010,7 +1042,7 @@ const SID_GROUPS=[["weekday","Weekday","ימות החול"],["brachot","Brachot"
 let SID=null, sidLoading=null, sidCur=null;
 function loadSid(){
   if(SID) return Promise.resolve(SID);
-  if(!sidLoading) sidLoading=fetch("siddur.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(j=>(SID=j)).catch(e=>{ sidLoading=null; throw e; });
+  if(!sidLoading) sidLoading=getJSON("siddur.json").then(j=>(SID=j)).catch(e=>{ sidLoading=null; throw e; });
   return sidLoading;
 }
 function suggestPrayer(){
@@ -1714,9 +1746,18 @@ showTab(initial);
 if(markedJump){ try{ renderLearning(); renderLearnMini(); goMy(); }catch(e){} }
 setInterval(()=>{ if(S.timer.start && !document.hidden && !$("#v-tools").hidden) renderTimer(); }, 1000);
 setInterval(()=>{ renderHeader(); renderZmanim(); try{ renderRing(); }catch(e){} try{ checkDue(); renderTodayRem(); }catch(e){} }, 60000);
+$("#xfer-copy").onclick=async()=>{ const txt=JSON.stringify({luach:1,at:Date.now(),data:S}); try{ await navigator.clipboard.writeText(txt); $("#xfer-msg").textContent="Copied. Now paste it in the other copy."; }catch(e){ const t=$("#xfer-in"); t.value=txt; t.select(); $("#xfer-msg").textContent="Couldn't copy by itself. The data is in the box: select it all and copy it."; } };
+$("#xfer-load").onclick=()=>{ let j; try{ j=JSON.parse($("#xfer-in").value); }catch(e){ j=null; }
+  if(!j || j.luach!==1 || !j.data){ $("#xfer-msg").textContent="That doesn't look like Luach data. Copy it again from the other copy."; return; }
+  for(const a of AREAS) if(j.data[a]){ S[a]=merge(DEFAULTS[a], j.data[a]); save(a); }
+  $("#xfer-in").value=""; rebuildLoc(); renderAll(); $("#xfer-msg").textContent="Loaded."; toast("Your data is loaded"); };
+store.booted=true;
 connectStore().then(autoLocate, autoLocate);
+addEventListener("online", ()=>{ if(store.db) syncDirty(); else connectStore(); offPrefetch(); });
+
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) autoLocate(); });
 })();
 </script>
 
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").then(r=>{r.update();}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(rl)return;rl=true;location.reload();});});}</script>
 </body></html>

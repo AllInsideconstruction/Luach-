@@ -160,6 +160,9 @@ input[type=text],input[type=number],input[type=date],input[type=time],select{bor
 .tehillim h3{font-size:1.3em;text-align:center;margin-block:1.1em .4em;color:var(--techelet);scroll-margin-top:16px}
 .tehillim h3:first-child{margin-top:.2em}
 .tehillim p{margin:0 0 .35em}
+.pstick{font-family:var(--body);font-size:.5em;font-weight:600;vertical-align:middle;margin-inline-start:.7em;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:.3em .9em;cursor:pointer}
+.pstick.on{background:var(--techelet);border-color:var(--techelet);color:#fff}
+.chip.said{background:var(--techelet);border-color:var(--techelet);color:#fff}
 .tehillim .vn{font-family:var(--body);font-size:.55em;color:var(--muted);font-weight:600;margin-inline-end:.35em;vertical-align:.25em}
 .reader-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 
@@ -234,6 +237,9 @@ input[type=text],input[type=number],input[type=date],input[type=time],select{bor
 .bm.on svg{fill:currentColor}
 .pasuk.marked{background:color-mix(in srgb,var(--gold-soft) 60%,transparent);border-radius:8px;padding-inline:.5em;scroll-margin-top:24px}
 .bm-banner{direction:ltr;font-family:var(--body);font-size:.9rem;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--gold-soft);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+.mbs{margin:0 0 .4em}.mbs .rema{font-size:.86em}.mbs sup{font-family:var(--body);font-size:.5em;color:var(--muted);font-weight:700;margin-inline:.1em}
+.mbc{font-size:.78em;line-height:1.85;border-inline-start:3px solid var(--line);padding-inline-start:.7em;margin:0 0 1.1em}
+.mbc p{margin:.35em 0;text-align:justify}.mbc p.marked{background:color-mix(in srgb,var(--gold-soft) 60%,transparent);border-radius:8px;padding:.2em .5em;scroll-margin-top:24px}
 .myp.marked{background:color-mix(in srgb,var(--gold-soft) 60%,transparent);border-radius:8px;padding:.2em .5em;scroll-margin-top:24px}
 .al-chips .chip.done::after{content:" ✓";color:var(--good)}
 .toggles{display:flex;gap:12px;flex-wrap:wrap;font-size:.9rem}
@@ -437,10 +443,11 @@ th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
       </div>
       <div class="panel" id="chumash" style="margin-top:20px"></div>
       <div class="panel" id="ksa" style="margin-top:20px"></div>
+      <div class="panel" id="mb" style="margin-top:20px"></div>
       <div class="panel" id="my" style="margin-top:20px"></div>
       <div class="panel" id="tikkun" style="margin-top:20px"></div>
       <div class="panel" id="reader" style="margin-top:20px"></div>
-      <p class="small muted" style="margin-top:14px">Tap a square to mark a past day. Ha'amek Davar follows this week's parasha, one aliyah a day from Sunday (Rishon) to Shabbat (Shevi'i). Kitzur Shulchan Aruch goes one siman at a time from where you are up to; marking a siman learned moves you to the next. Mesilat Yesharim goes one perek at a time, starting from the introduction. Tikkun HaKlali is the ten Tehillim, with its own daily check. Tehillim follows the monthly cycle by Hebrew date. Tehillim text: Westminster Leningrad Codex, shown with vowels and reading the keri.</p>
+      <p class="small muted" style="margin-top:14px">Tap a square to mark a past day. Ha'amek Davar follows this week's parasha, one aliyah a day from Sunday (Rishon) to Shabbat (Shevi'i). Kitzur Shulchan Aruch goes one siman at a time from where you are up to; marking a siman learned moves you to the next. Mishnah Berurah goes through Orach Chayim with the Shulchan Aruch, about one amud a day in whole se'ifim, from where you are up to; tap the ribbon beside a se'if katan to save your place. Mesilat Yesharim goes one perek at a time, starting from the introduction. Tikkun HaKlali is the ten Tehillim, with its own daily check. Tehillim follows the monthly cycle by Hebrew date. Tehillim text: Westminster Leningrad Codex, shown with vowels and reading the keri.</p>
     </section>
 
     <section id="v-siddur" data-view hidden>
@@ -519,7 +526,7 @@ async function getJSON(p){
   try{ const r=await fetch(p,{cache:"no-cache"}); if(!r.ok) throw new Error(r.status); const j=await r.json(); offPut(p,j); return j; }
   catch(e){ const c=await offGet(p); if(c) return c; throw e; }
 }
-const OFF_FILES=["siddur.json","my.json",...[0,1,2,3,4,5,6,7,8].map(i=>"ksa/"+i+".json"),...["achrei-mot","balak","bamidbar","bechukotai","beha-alotcha","behar","bereshit","beshalach","bo","chayei-sara","chukat","devarim","eikev","emor","ha-azinu","kedoshim","ki-tavo","ki-teitzei","ki-tisa","korach","lech-lecha","masei","matot","metzora","miketz","mishpatim","nasso","nitzavim","noach","pekudei","pinchas","re-eh","sh-lach","shemot","shmini","shoftim","tazria","terumah","tetzaveh","toldot","tzav","vaera","vaetchanan","vayakhel","vayechi","vayeilech","vayera","vayeshev","vayetzei","vayigash","vayikra","vayishlach","vezot-haberakhah","yitro"].map(n=>"hd/"+n+".json")];
+const OFF_FILES=["siddur.json","my.json","mb/idx.json",...[0,1,2,3,4,5,6,7,8].map(i=>"ksa/"+i+".json"),...["achrei-mot","balak","bamidbar","bechukotai","beha-alotcha","behar","bereshit","beshalach","bo","chayei-sara","chukat","devarim","eikev","emor","ha-azinu","kedoshim","ki-tavo","ki-teitzei","ki-tisa","korach","lech-lecha","masei","matot","metzora","miketz","mishpatim","nasso","nitzavim","noach","pekudei","pinchas","re-eh","sh-lach","shemot","shmini","shoftim","tazria","terumah","tetzaveh","toldot","tzav","vaera","vaetchanan","vayakhel","vayechi","vayeilech","vayera","vayeshev","vayetzei","vayigash","vayikra","vayishlach","vezot-haberakhah","yitro"].map(n=>"hd/"+n+".json")];
 async function offPrefetch(){
   if(!navigator.onLine) return;
   let had={}; try{ had=JSON.parse(localStorage.getItem("luach:offfiles"))||{}; }catch(e){}
@@ -532,7 +539,7 @@ async function offPrefetch(){
 const DEFAULTS = {
   settings:{loc:{name:"London",lat:51.5074,lon:-0.1278,tz:"Europe/London",il:false,src:"default"},candleMins:18,havdalah:"tzeit",meatWait:360,currency:"£",tzGoal:100,autoLoc:true},
   dates:{items:[]},
-  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{}},parsha:{},ksa:{pos:1},my:{pos:0}},
+  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{},mb:{}},parsha:{},ksa:{pos:1},my:{pos:0},mb:{pos:0,bm:null},ps:{}},
   reminders:{items:[]},
   davening:{log:{}},
   studylog:{entries:[]},
@@ -746,11 +753,11 @@ const rangeTxt = a => a.b.split(":")[0]===a.e.split(":")[0] ? a.b+"–"+a.e.spli
 function parshaDone(plan){ return S.learning.parsha[plan.key] || {}; }
 const TRACKS = [
   {id:"haamek", name:"Ha'amek Davar · parasha", get:(d)=>{ const p=weekPlan(d); if(!p) return null; const bm=S.learning.bm; if(bm && bm.key===p.key) return {en:p.en+" · "+ALIYOT[bm.n][0]+" · continue from "+bm.c+":"+bm.v, he:"פרשת "+p.he+" · "+ALIYOT[bm.n][1]}; const n=aliyahOf(d), a=p.al[n]; return {en:p.en+" · "+ALIYOT[n][0]+" ("+rangeTxt(a)+")", he:"פרשת "+p.he+" · "+ALIYOT[n][1]}; }},
-  {id:"daf", name:"Daf Yomi", get:(d)=>{ const e=HebrewCalendar.calendar({start:d,end:d,dailyLearning:{dafYomi:true},noHolidays:true}).find(x=>/^Daf Yomi/.test(x.render("en"))); return e?{en:e.render("en").replace(/^Daf Yomi: /,""), he:e.render("he").replace(/^דַּף יוֹמִי: /,"")}:null; }},
   {id:"ksa", name:"Kitzur Shulchan Aruch · siman a day", get:()=>{ const n=S.learning.ksa.pos; return {en:"Siman "+n+" of 221", he:"קיצור שולחן ערוך · סימן "+hc.gematriya(n)}; }},
+  {id:"mb", name:"Mishnah Berurah · amud a day", get:()=>{ const L=S.learning.mb, p=MBIDX&&MBIDX.p[L.pos]; if(MBIDX&&!p) return {en:"Finished Orach Chayim", he:"משנה ברורה · סיימת"}; const bm=L.bm&&L.bm.p===L.pos?" · continue from se'if katan "+L.bm.k:""; return p?{en:"Siman "+p[0]+":"+(p[1]===p[2]?p[1]:p[1]+"–"+p[2])+bm, he:"משנה ברורה · סימן "+hc.gematriya(p[0])}:{en:"Orach Chayim with the Shulchan Aruch", he:"משנה ברורה"}; }},
   {id:"my", name:"Mesilat Yesharim · perek a day", get:()=>{ const n=S.learning.my.pos; const bm=S.learning.my.bm; return n>26?{en:"Finished all 26 perakim",he:"מסילת ישרים · סיימת"}:{en:(n===0?"Introduction":"Perek "+n+" of 26")+(bm&&bm.n===n?" · continue after paragraph "+(bm.p+1):""), he:"מסילת ישרים · "+(n===0?"הקדמה":"פרק "+hc.gematriya(n))}; }},
   {id:"tikkun", name:"Tikkun HaKlali · daily", get:()=>({en:"Ten Tehillim: "+TIKKUN.join(", "), he:"תיקון הכללי"})},
-  {id:"tehillim", name:"Tehillim · monthly", get:(d)=>{const h=new HDate(d); const e=new PsalmsEvent(h, dailyPsalms(h)); return {en:e.render("en"), he:e.render("he")};}}
+  {id:"tehillim", name:"Tehillim · monthly", get:(d)=>{const h=new HDate(d); const e=new PsalmsEvent(h, dailyPsalms(h)); const s=psSaidCount(d); return {en:e.render("en")+(s.n?" · "+s.n+" of "+s.of+" said":""), he:e.render("he")};}}
 ];
 function trackText(t, d){ try{ return t.get(d); }catch(e){ return null; } }
 function streak(id){
@@ -776,7 +783,7 @@ function renderLearning(){
       <div class="label">${esc(t.name)}</div>
       <div class="what">${esc(x?x.en:"")}</div>
       <div class="what he">${esc(x?x.he:"")}</div>
-      ${t.id==="daf"?`<span class="small muted">Cycle 14 of the Bavli, one daf a day</span>`:t.id==="my"?`<button class="btn ghost" data-my style="align-self:flex-start;padding-inline:0">Learn today's perek below ↓</button><div class="small muted">${Math.min(27,S.learning.my.pos)} of 27 sections learned (introduction and 26 perakim)</div><div class="bar"><i style="width:${Math.min(27,S.learning.my.pos)/27*100}%"></i></div>`:t.id==="ksa"?`<button class="btn ghost" data-ksa style="align-self:flex-start;padding-inline:0">Learn today's siman below ↓</button><div class="small muted">${S.learning.ksa.pos-1} of 221 simanim learned</div><div class="bar"><i style="width:${(S.learning.ksa.pos-1)/221*100}%"></i></div>`:t.id==="tikkun"?`<button class="btn ghost" data-tikkun style="align-self:flex-start;padding-inline:0">Say Tikkun HaKlali below ↓</button>`:t.id==="tehillim"?`<button class="btn ghost" data-read style="align-self:flex-start;padding-inline:0">Read today's Tehillim below ↓</button>`:`<button class="btn ghost" data-chumash style="align-self:flex-start;padding-inline:0">Learn today's aliyah below ↓</button>`}
+      ${t.id==="daf"?`<span class="small muted">Cycle 14 of the Bavli, one daf a day</span>`:t.id==="my"?`<button class="btn ghost" data-my style="align-self:flex-start;padding-inline:0">Learn today's perek below ↓</button><div class="small muted">${Math.min(27,S.learning.my.pos)} of 27 sections learned (introduction and 26 perakim)</div><div class="bar"><i style="width:${Math.min(27,S.learning.my.pos)/27*100}%"></i></div>`:t.id==="mb"?`<button class="btn ghost" data-mb style="align-self:flex-start;padding-inline:0">Learn today's Mishnah Berurah below ↓</button>${MBIDX?`<div class="small muted">${Math.min(S.learning.mb.pos,MBIDX.p.length)} of ${MBIDX.p.length} portions learned</div><div class="bar"><i style="width:${Math.min(S.learning.mb.pos,MBIDX.p.length)/MBIDX.p.length*100}%"></i></div>`:""}`:t.id==="ksa"?`<button class="btn ghost" data-ksa style="align-self:flex-start;padding-inline:0">Learn today's siman below ↓</button><div class="small muted">${S.learning.ksa.pos-1} of 221 simanim learned</div><div class="bar"><i style="width:${(S.learning.ksa.pos-1)/221*100}%"></i></div>`:t.id==="tikkun"?`<button class="btn ghost" data-tikkun style="align-self:flex-start;padding-inline:0">Say Tikkun HaKlali below ↓</button>`:t.id==="tehillim"?`<button class="btn ghost" data-read style="align-self:flex-start;padding-inline:0">Read today's Tehillim below ↓</button>`:`<button class="btn ghost" data-chumash style="align-self:flex-start;padding-inline:0">Learn today's aliyah below ↓</button>`}
       ${t.id==="haamek"?(()=>{ const p=weekPlan(today); if(!p) return ""; const n=Object.keys(parshaDone(p)).length; return `<div class="small muted">${n} of 7 aliyot of ${esc(p.en)} learned</div><div class="bar"><i style="width:${n/7*100}%"></i></div>`; })():""}
       <button class="done-btn" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?CHECK_SVG+"Done today":"Mark today as done"}</button>
       <div class="streak"><span class="small muted">Current streak</span><b>${s} ${s===1?"day":"days"}</b></div>
@@ -788,7 +795,7 @@ function renderLearning(){
 function renderLearnMini(){
   const today=tzNow();
   $("#learn-mini").innerHTML = TRACKS.map(t=>{ const x=trackText(t,today); const done=!!(S.learning.log[t.id]||{})[ymd(today)];
-    return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div class="label">${esc(t.name.split(" · ")[0])}</div>${t.id==="daf"?`<span>${esc(x?x.en:"")}</span>`:`<a href="#learning" ${t.id==="tehillim"?"data-read-link":t.id==="tikkun"?"data-tikkun-link":t.id==="ksa"?"data-ksa-link":t.id==="my"?"data-my-link":"data-chumash-link"}>${esc(x?x.en:"")}</a>`}</div><button class="btn ${done?"":"primary"}" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done ✓":"Mark done"}</button></div>`; }).join("").replace('border-top:1px solid var(--line)','border-top:0');
+    return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div class="label">${esc(t.name.split(" · ")[0])}</div>${t.id==="daf"?`<span>${esc(x?x.en:"")}</span>`:`<a href="#learning" ${t.id==="tehillim"?"data-read-link":t.id==="tikkun"?"data-tikkun-link":t.id==="ksa"?"data-ksa-link":t.id==="mb"?"data-mb-link":t.id==="my"?"data-my-link":"data-chumash-link"}>${esc(x?x.en:"")}</a>`}</div><button class="btn ${done?"":"primary"}" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done ✓":"Mark done"}</button></div>`; }).join("").replace('border-top:1px solid var(--line)','border-top:0');
 }
 
 /* ---------- tehillim reader ---------- */
@@ -799,12 +806,23 @@ function portion(d){
   if(typeof r[0]==="string"){ const [c,a]=r[0].split(":").map(Number); return [{c,a,b:Number(String(r[1]).split(":")[1])}]; }
   const out=[]; for(let c=r[0];c<=r[1];c++) out.push({c}); return out;
 }
+function psDay(d){ return (S.learning.ps||{})[ymd(d||tzNow())]||[]; }
+function psSaidCount(d){ const p=portion(d), s=psDay(d); return {n:p.filter(x=>s.includes(x.c)).length, of:p.length}; }
+function psTick(c){
+  const L=S.learning, k=ymd(tzNow()); L.ps=L.ps||{}; const s=L.ps[k]=L.ps[k]||[]; const i=s.indexOf(c);
+  if(i>=0) s.splice(i,1); else { s.push(c); s.sort((a,b)=>a-b); }
+  const keep=ymd(addDays(tzNow(),-60)); for(const d of Object.keys(L.ps)) if(d<keep||!L.ps[d].length) delete L.ps[d];
+  const cnt=psSaidCount(tzNow()); let msg=i>=0?"Psalm "+c+" unticked":"Psalm "+c+" said";
+  if(i<0&&cnt.n===cnt.of){ const log=L.log.tehillim=L.log.tehillim||{}; if(!log[k]){ log[k]=1; msg="Today's Tehillim done ✓"; } }
+  save("learning"); renderLearning(); renderLearnMini(); const y=window.scrollY; renderReader(); renderTikkun(); setTimeout(()=>window.scrollTo(0,y),40); toast(msg);
+}
 const portionLabel = p => p.length===1 ? "Psalm "+p[0].c+(p[0].a?":"+p[0].a+"–"+p[0].b:"") : "Psalms "+p[0].c+"–"+p[p.length-1].c;
 let readerChapter=null; // null = today's portion
 let tsize=1.45; try{ tsize=parseFloat(localStorage.getItem("luach:tsize"))||1.45; }catch(e){}
 function chapterHtml(c,a,b){
   const vs=psalms()[c-1]||[]; const from=a||1, to=b||vs.length;
-  let h=`<h3 id="ps-${c}">פרק ${esc(hc.gematriya(c))}${a?` <span class="small muted">(${esc(hc.gematriya(from))}–${esc(hc.gematriya(to))})</span>`:""}</h3>`;
+  const on=psDay().includes(c);
+  let h=`<h3 id="ps-${c}">פרק ${esc(hc.gematriya(c))}${a?` <span class="small muted">(${esc(hc.gematriya(from))}–${esc(hc.gematriya(to))})</span>`:""}<button class="pstick${on?" on":""}" data-pstick="${c}" aria-pressed="${on}">${on?"✓ Said":"Mark said"}</button></h3>`;
   for(let v=from; v<=to && v<=vs.length; v++) h+=`<p><span class="vn">${esc(hc.gematriya(v))}</span>${esc(vs[v-1])}</p>`;
   return h;
 }
@@ -814,9 +832,9 @@ function renderReader(){
   if(!psalms().length){ $("#reader").innerHTML=`<header><h2>Tehillim</h2></header><div class="empty">The Tehillim text didn't load. Reload the page to try again.</div>`; return; }
   let body, chips, foot;
   if(readerChapter===null){
-    chips = p.length>1 ? p.map(x=>`<button class="chip" data-jump="${x.c}">${x.c}</button>`).join("") : "";
+    const said=psDay(today); chips = p.length>1 ? p.map(x=>`<button class="chip${said.includes(x.c)?" said":""}" data-jump="${x.c}">${said.includes(x.c)?"✓ ":""}${x.c}</button>`).join("") : "";
     body = p.map(x=>chapterHtml(x.c,x.a,x.b)).join("");
-    foot = `<span class="small muted">That's today's portion, day ${hd.getDate()} of the monthly cycle.</span><button class="btn ${done?"":"primary"}" data-learn="tehillim" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done today ✓":"Mark today's Tehillim done"}</button>`;
+    foot = `<span class="small muted">That's today's portion, day ${hd.getDate()} of the monthly cycle. ${(s=>s.n?s.n+" of "+s.of+" kapitlach said.":"Tap Mark said beside each kapitel as you go.")(psSaidCount(today))}</span><button class="btn ${done?"":"primary"}" data-learn="tehillim" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done today ✓":"Mark today's Tehillim done"}</button>`;
   } else {
     const c=readerChapter;
     chips = `<button class="chip" data-today-portion>← Today's portion</button>`;
@@ -857,6 +875,51 @@ function ksaDone(n){
   $("#ksa").scrollIntoView({block:"start"});
 }
 function goKsa(){ showTab("learning"); ksaView=null; renderKsa(); setTimeout(()=>$("#ksa").scrollIntoView({behavior:"smooth",block:"start"}),30); }
+
+/* ---------- mishnah berurah ---------- */
+let MBIDX=null, mbView=null, mbJump=false; const MBF={};
+function mbIdx(){ return MBIDX?Promise.resolve(MBIDX):getJSON("mb/idx.json").then(j=>{ MBIDX=j; renderLearning(); renderLearnMini(); return j; }); }
+function mbFileOf(si){ let f=0; MBIDX.f.forEach((s,i)=>{ if(s<=si) f=i; }); return f; }
+function mbFile(f){ return MBF[f] || (MBF[f]=getJSON("mb/"+f+".json").catch(e=>{ delete MBF[f]; throw e; })); }
+const mbFmt = t => esc(t).replace(/\x03/g,'<span class="rema">').replace(/\x04/g,'</span>').replace(/\x01(\d+)\x02/g,(m,n)=>"<sup>("+hc.gematriya(+n)+")</sup>");
+const mbCom = t => { const s=esc(t).replace(/\x03/g,"<b>").replace(/\x04/g,"</b>"); const m=/ [–-] /.exec(s), i=m?m.index:-1; return i>0&&i<90&&s.indexOf("<b>")<0?"<b>"+s.slice(0,i)+"</b>"+s.slice(i):s; };
+const mbPName = p => "Siman "+p[0]+", se'if "+(p[1]===p[2]?p[1]:p[1]+"–"+p[2]);
+function setMbBm(k){ const L=S.learning.mb, p=mbView??L.pos;
+  if(L.bm&&L.bm.p===p&&L.bm.k===k){ L.bm=null; toast("Bookmark removed"); } else { L.bm={p,k}; toast("Place saved at se'if katan "+k); }
+  save("learning"); renderLearning(); renderLearnMini(); const y=window.scrollY; renderMb(); setTimeout(()=>window.scrollTo(0,y),40); }
+function renderMb(){
+  const el=$("#mb"); if(!el) return;
+  const head0=`<header><div><h2>Mishnah Berurah <span class="he muted" style="font-size:.9em">משנה ברורה</span></h2>`;
+  const tools=`<div class="row"><button class="btn" data-tsize="-1" aria-label="Smaller text">A−</button><button class="btn" data-tsize="1" aria-label="Larger text">A+</button></div></header>`;
+  if(!MBIDX){ el.innerHTML=head0+`<div class="small muted">Orach Chayim with the Shulchan Aruch</div></div>`+tools+`<div class="empty">Loading…</div>`;
+    return mbIdx().then(()=>renderMb()).catch(()=>{ el.innerHTML=head0+`</div>`+tools+`<div class="empty">The Mishnah Berurah isn't saved on this phone yet. Open it once with internet and it will work offline after that.</div>`; }); }
+  const L=S.learning.mb, N=MBIDX.p.length, fin=L.pos>=N, pos=Math.min(L.pos,N-1), n=mbView??pos, p=MBIDX.p[n];
+  const head=head0+`<div class="small muted">${fin?"You've finished Orach Chayim. Looking at ":n===pos?"Your next portion: ":"Looking at "}${mbPName(p).toLowerCase()} · portion ${n+1} of ${N}</div></div>`+tools+`
+    <div class="reader-tools"><div class="chips">${n!==pos&&!fin?`<button class="chip" data-mb-go="${pos}">← Back to my place</button>`:""}</div>
+      <form class="row" id="mb-form"><label class="field" style="width:120px"><span>Any siman</span><input type="number" id="mb-n" min="1" max="697" inputmode="numeric" placeholder="1–697"></label><button class="btn" type="submit" style="align-self:flex-end">Open</button></form></div>`;
+  const doneTxt = fin||n<L.pos ? `<span class="small muted">Learned ✓</span>` : n===pos ? `<button class="btn primary" data-mb-done="${n}">Mark this portion learned</button>` : "";
+  const today=!!(S.learning.log.mb||{})[ymd(tzNow())];
+  const foot=`<div class="reader-foot"><div class="row"><button class="btn" data-mb-go="${n-1}" ${n<=0?"disabled":""}>‹ Previous</button><button class="btn" data-mb-go="${n+1}" ${n>=N-1?"disabled":""}>Next ›</button></div>${doneTxt}${today?`<span class="small muted">You learned today ✓</span>`:""}</div>`;
+  const bm=L.bm&&L.bm.p===n?L.bm:null, f=mbFileOf(p[0]);
+  el.dataset.n=n; el.innerHTML=head+`<div class="empty">Loading ${esc(mbPName(p).toLowerCase())}…</div>`;
+  mbFile(f).then(d=>{ if(+el.dataset.n!==n) return; const s=d[p[0]]||{t:"",s:[]};
+    let h=`<h3>סימן ${esc(hc.gematriya(p[0]))}${s.t?` · <span style="font-size:.8em">${esc(s.t)}</span>`:""}</h3>`;
+    for(let k=p[1];k<=p[2];k++){ const it=s.s[k-1]; if(!it) continue;
+      h+=`<p class="mbs"><span class="vn" style="font-family:var(--body);font-size:.55em;color:var(--muted);font-weight:600;margin-inline-end:.35em">סעיף ${esc(hc.gematriya(k))}</span>${mbFmt(it[0])}</p>`;
+      if(it[1].length) h+=`<div class="mbc">${it[1].map((t,j)=>{ const sk=it[2]+j, on=bm&&bm.k===sk; return `<p id="mb-k${sk}" class="${on?"marked":""}"><button class="bm${on?" on":""}" data-mbbm="${sk}" aria-label="Save my place at se'if katan ${sk}" title="I stopped here"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>${mbCom(t)}</p>`; }).join("")}</div>`; }
+    el.innerHTML=head+(bm?`<div class="bm-banner"><span>You stopped at se'if katan ${bm.k}</span><button class="btn" data-mbbm-jump>Continue from here ↓</button></div>`:"")+`<div class="siddur" style="--tsize:${tsize}rem">${h}</div>`+foot;
+    if(mbJump&&bm){ mbJump=false; setTimeout(()=>{ const m=document.getElementById("mb-k"+bm.k); m&&m.scrollIntoView({block:"start"}); },60); }
+    if(MBIDX.f[f+1]) mbFile(f+1).catch(()=>{});
+  }).catch(()=>{ el.innerHTML=head+`<div class="empty">This part didn't load. Check your connection and try again.</div>`+foot; });
+}
+function mbDone(n){
+  const L=S.learning.mb; if(n!==L.pos) return;
+  L.pos=n+1; if(L.bm&&L.bm.p===n) L.bm=null; const log=S.learning.log.mb=S.learning.log.mb||{}; log[ymd(tzNow())]=1;
+  save("learning"); mbView=null; renderLearning(); renderLearnMini(); renderMb(); toast("Portion learned");
+  $("#mb").scrollIntoView({block:"start"});
+}
+function mbGo(n){ const N=MBIDX?MBIDX.p.length:1; n=Math.min(N-1,Math.max(0,n)); mbView=n===Math.min(S.learning.mb.pos,N-1)?null:n; renderMb(); $("#mb").scrollIntoView({block:"start"}); }
+function goMb(){ showTab("learning"); mbView=null; const bm=S.learning.mb.bm; if(bm&&bm.p===S.learning.mb.pos){ mbJump=true; renderMb(); return; } renderMb(); setTimeout(()=>$("#mb").scrollIntoView({behavior:"smooth",block:"start"}),30); }
 
 /* ---------- mesilat yesharim ---------- */
 let MYP=null, myView=null, myJump=false;
@@ -1656,6 +1719,7 @@ function showTab(id){
 document.addEventListener("click", e=>{
   if(e.target.closest("[data-my-link]")){ e.preventDefault(); return goMy(); }
   if(e.target.closest("[data-ksa-link]")){ e.preventDefault(); return goKsa(); }
+  if(e.target.closest("[data-mb-link]")){ e.preventDefault(); return goMb(); }
   if(e.target.closest("[data-tikkun-link]")){ e.preventDefault(); return goTikkun(); }
   if(e.target.closest("[data-read-link]")){ e.preventDefault(); return goReader(); }
   if(e.target.closest("[data-chumash-link]")){ e.preventDefault(); return goChumash(); }
@@ -1665,6 +1729,11 @@ document.addEventListener("click", e=>{
   if(t.hasAttribute("data-read")) return goReader();
   if(t.hasAttribute("data-tikkun")) return goTikkun();
   if(t.hasAttribute("data-ksa")) return goKsa();
+  if(t.hasAttribute("data-mb")) return goMb();
+  if(t.dataset.mbbm) return setMbBm(+t.dataset.mbbm);
+  if(t.hasAttribute("data-mbbm-jump")){ const b=S.learning.mb.bm; const m=b&&document.getElementById("mb-k"+b.k); return m&&m.scrollIntoView({behavior:"smooth",block:"start"}); }
+  if(t.dataset.mbGo) return mbGo(+t.dataset.mbGo);
+  if(t.dataset.mbDone) return mbDone(+t.dataset.mbDone);
   if(t.hasAttribute("data-my")) return goMy();
   if(t.dataset.mybm) return setMyBm(+t.dataset.mybm);
   if(t.hasAttribute("data-mybm-jump")){ const b=S.learning.my.bm; const m=b&&document.getElementById("my-p"+b.p); return m&&m.scrollIntoView({behavior:"smooth",block:"start"}); }
@@ -1683,6 +1752,7 @@ document.addEventListener("click", e=>{
   if(t.hasAttribute("data-sid-top")) return $("#sid-reader").scrollIntoView({block:"start"});
   if(t.dataset.jump){ const h=document.getElementById("ps-"+t.dataset.jump); return h&&h.scrollIntoView({behavior:"smooth",block:"start"}); }
   if(t.hasAttribute("data-today-portion")){ readerChapter=null; renderReader(); return $("#reader").scrollIntoView({block:"start"}); }
+  if(t.dataset.pstick) return psTick(+t.dataset.pstick);
   if(t.dataset.goto){ readerChapter=Math.min(150,Math.max(1,+t.dataset.goto)); renderReader(); return $("#reader").scrollIntoView({block:"start"}); }
   if(t.dataset.tsize){ tsize=Math.min(2.6,Math.max(1,Math.round((tsize+0.15*t.dataset.tsize)*100)/100)); try{localStorage.setItem("luach:tsize",tsize);}catch(e){} document.querySelectorAll(".tehillim,.siddur,.chumash").forEach(el=>el.style.setProperty("--tsize",tsize+"rem")); return; }
   if(t.hasAttribute("data-close")) return closeSheet();
@@ -1715,6 +1785,7 @@ document.addEventListener("submit", e=>{
     S.dates.items.push({id:uid(), name, type:$("#df-type").value, gdate:v, afterSunset:$("#df-sunset").checked, hd:h.getDate(), hm:h.getMonth(), hy:h.getFullYear()});
     save("dates"); e.target.reset(); dfPreview(); renderMyDates(); renderCalendar(); renderUpcoming(); toast("Added "+name);
   }
+  if(e.target.id==="mb-form"){ const n=parseInt($("#mb-n").value,10); if(MBIDX&&n>=1&&n<=697){ const i=MBIDX.p.findIndex(x=>x[0]>=n); if(i>=0) mbGo(i); } return; }
   if(e.target.id==="ksa-form"){ const n=parseInt($("#ksa-n").value,10); if(n>=1&&n<=221){ ksaView=n===S.learning.ksa.pos?null:n; renderKsa(); $("#ksa").scrollIntoView({block:"start"}); } return; }
   if(e.target.id==="goto-form"){ const n=parseInt($("#goto-n").value,10); if(n>=1&&n<=150){ readerChapter=n; renderReader(); $("#reader").scrollIntoView({block:"start"}); } return; }
   if(e.target.id==="tz-form"){
@@ -1728,7 +1799,7 @@ $("#df-date").addEventListener("input", dfPreview); $("#df-sunset").addEventList
 
 /* ---------- boot ---------- */
 function renderAll(){
-  const parts=[renderLocbar,renderRing,renderHeader,renderZmanim,renderShabbat,renderUpcoming,renderLearnMini,renderCalendar,renderMyDates,renderLearning,renderChumash,renderKsa,renderMy,renderTikkun,renderReader,renderTimer,renderOmer,renderTz,renderBrachot,renderDaven,renderTodayRem,renderRemPanel,renderStudyLog,checkDue];
+  const parts=[renderLocbar,renderRing,renderHeader,renderZmanim,renderShabbat,renderUpcoming,renderLearnMini,renderCalendar,renderMyDates,renderLearning,renderChumash,renderKsa,renderMb,renderMy,renderTikkun,renderReader,renderTimer,renderOmer,renderTz,renderBrachot,renderDaven,renderTodayRem,renderRemPanel,renderStudyLog,checkDue];
   for(const p of parts){ try{ p(); }catch(err){ console.error(p.name, err); } }
 }
 migrateOldLuach();

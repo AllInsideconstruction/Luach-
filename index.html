@@ -160,6 +160,9 @@ input[type=text],input[type=number],input[type=date],input[type=time],select{bor
 .tehillim h3{font-size:1.3em;text-align:center;margin-block:1.1em .4em;color:var(--techelet);scroll-margin-top:16px}
 .tehillim h3:first-child{margin-top:.2em}
 .tehillim p{margin:0 0 .35em}
+.pstick{font-family:var(--body);font-size:.5em;font-weight:600;vertical-align:middle;margin-inline-start:.7em;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);padding:.3em .9em;cursor:pointer}
+.pstick.on{background:var(--techelet);border-color:var(--techelet);color:#fff}
+.chip.said{background:var(--techelet);border-color:var(--techelet);color:#fff}
 .tehillim .vn{font-family:var(--body);font-size:.55em;color:var(--muted);font-weight:600;margin-inline-end:.35em;vertical-align:.25em}
 .reader-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 
@@ -536,7 +539,7 @@ async function offPrefetch(){
 const DEFAULTS = {
   settings:{loc:{name:"London",lat:51.5074,lon:-0.1278,tz:"Europe/London",il:false,src:"default"},candleMins:18,havdalah:"tzeit",meatWait:360,currency:"£",tzGoal:100,autoLoc:true},
   dates:{items:[]},
-  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{},mb:{}},parsha:{},ksa:{pos:1},my:{pos:0},mb:{pos:0,bm:null}},
+  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{},mb:{}},parsha:{},ksa:{pos:1},my:{pos:0},mb:{pos:0,bm:null},ps:{}},
   reminders:{items:[]},
   davening:{log:{}},
   studylog:{entries:[]},
@@ -754,7 +757,7 @@ const TRACKS = [
   {id:"mb", name:"Mishnah Berurah · amud a day", get:()=>{ const L=S.learning.mb, p=MBIDX&&MBIDX.p[L.pos]; if(MBIDX&&!p) return {en:"Finished Orach Chayim", he:"משנה ברורה · סיימת"}; const bm=L.bm&&L.bm.p===L.pos?" · continue from se'if katan "+L.bm.k:""; return p?{en:"Siman "+p[0]+":"+(p[1]===p[2]?p[1]:p[1]+"–"+p[2])+bm, he:"משנה ברורה · סימן "+hc.gematriya(p[0])}:{en:"Orach Chayim with the Shulchan Aruch", he:"משנה ברורה"}; }},
   {id:"my", name:"Mesilat Yesharim · perek a day", get:()=>{ const n=S.learning.my.pos; const bm=S.learning.my.bm; return n>26?{en:"Finished all 26 perakim",he:"מסילת ישרים · סיימת"}:{en:(n===0?"Introduction":"Perek "+n+" of 26")+(bm&&bm.n===n?" · continue after paragraph "+(bm.p+1):""), he:"מסילת ישרים · "+(n===0?"הקדמה":"פרק "+hc.gematriya(n))}; }},
   {id:"tikkun", name:"Tikkun HaKlali · daily", get:()=>({en:"Ten Tehillim: "+TIKKUN.join(", "), he:"תיקון הכללי"})},
-  {id:"tehillim", name:"Tehillim · monthly", get:(d)=>{const h=new HDate(d); const e=new PsalmsEvent(h, dailyPsalms(h)); return {en:e.render("en"), he:e.render("he")};}}
+  {id:"tehillim", name:"Tehillim · monthly", get:(d)=>{const h=new HDate(d); const e=new PsalmsEvent(h, dailyPsalms(h)); const s=psSaidCount(d); return {en:e.render("en")+(s.n?" · "+s.n+" of "+s.of+" said":""), he:e.render("he")};}}
 ];
 function trackText(t, d){ try{ return t.get(d); }catch(e){ return null; } }
 function streak(id){
@@ -803,12 +806,23 @@ function portion(d){
   if(typeof r[0]==="string"){ const [c,a]=r[0].split(":").map(Number); return [{c,a,b:Number(String(r[1]).split(":")[1])}]; }
   const out=[]; for(let c=r[0];c<=r[1];c++) out.push({c}); return out;
 }
+function psDay(d){ return (S.learning.ps||{})[ymd(d||tzNow())]||[]; }
+function psSaidCount(d){ const p=portion(d), s=psDay(d); return {n:p.filter(x=>s.includes(x.c)).length, of:p.length}; }
+function psTick(c){
+  const L=S.learning, k=ymd(tzNow()); L.ps=L.ps||{}; const s=L.ps[k]=L.ps[k]||[]; const i=s.indexOf(c);
+  if(i>=0) s.splice(i,1); else { s.push(c); s.sort((a,b)=>a-b); }
+  const keep=ymd(addDays(tzNow(),-60)); for(const d of Object.keys(L.ps)) if(d<keep||!L.ps[d].length) delete L.ps[d];
+  const cnt=psSaidCount(tzNow()); let msg=i>=0?"Psalm "+c+" unticked":"Psalm "+c+" said";
+  if(i<0&&cnt.n===cnt.of){ const log=L.log.tehillim=L.log.tehillim||{}; if(!log[k]){ log[k]=1; msg="Today's Tehillim done ✓"; } }
+  save("learning"); renderLearning(); renderLearnMini(); const y=window.scrollY; renderReader(); renderTikkun(); setTimeout(()=>window.scrollTo(0,y),40); toast(msg);
+}
 const portionLabel = p => p.length===1 ? "Psalm "+p[0].c+(p[0].a?":"+p[0].a+"–"+p[0].b:"") : "Psalms "+p[0].c+"–"+p[p.length-1].c;
 let readerChapter=null; // null = today's portion
 let tsize=1.45; try{ tsize=parseFloat(localStorage.getItem("luach:tsize"))||1.45; }catch(e){}
 function chapterHtml(c,a,b){
   const vs=psalms()[c-1]||[]; const from=a||1, to=b||vs.length;
-  let h=`<h3 id="ps-${c}">פרק ${esc(hc.gematriya(c))}${a?` <span class="small muted">(${esc(hc.gematriya(from))}–${esc(hc.gematriya(to))})</span>`:""}</h3>`;
+  const on=psDay().includes(c);
+  let h=`<h3 id="ps-${c}">פרק ${esc(hc.gematriya(c))}${a?` <span class="small muted">(${esc(hc.gematriya(from))}–${esc(hc.gematriya(to))})</span>`:""}<button class="pstick${on?" on":""}" data-pstick="${c}" aria-pressed="${on}">${on?"✓ Said":"Mark said"}</button></h3>`;
   for(let v=from; v<=to && v<=vs.length; v++) h+=`<p><span class="vn">${esc(hc.gematriya(v))}</span>${esc(vs[v-1])}</p>`;
   return h;
 }
@@ -818,9 +832,9 @@ function renderReader(){
   if(!psalms().length){ $("#reader").innerHTML=`<header><h2>Tehillim</h2></header><div class="empty">The Tehillim text didn't load. Reload the page to try again.</div>`; return; }
   let body, chips, foot;
   if(readerChapter===null){
-    chips = p.length>1 ? p.map(x=>`<button class="chip" data-jump="${x.c}">${x.c}</button>`).join("") : "";
+    const said=psDay(today); chips = p.length>1 ? p.map(x=>`<button class="chip${said.includes(x.c)?" said":""}" data-jump="${x.c}">${said.includes(x.c)?"✓ ":""}${x.c}</button>`).join("") : "";
     body = p.map(x=>chapterHtml(x.c,x.a,x.b)).join("");
-    foot = `<span class="small muted">That's today's portion, day ${hd.getDate()} of the monthly cycle.</span><button class="btn ${done?"":"primary"}" data-learn="tehillim" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done today ✓":"Mark today's Tehillim done"}</button>`;
+    foot = `<span class="small muted">That's today's portion, day ${hd.getDate()} of the monthly cycle. ${(s=>s.n?s.n+" of "+s.of+" kapitlach said.":"Tap Mark said beside each kapitel as you go.")(psSaidCount(today))}</span><button class="btn ${done?"":"primary"}" data-learn="tehillim" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done today ✓":"Mark today's Tehillim done"}</button>`;
   } else {
     const c=readerChapter;
     chips = `<button class="chip" data-today-portion>← Today's portion</button>`;
@@ -1738,6 +1752,7 @@ document.addEventListener("click", e=>{
   if(t.hasAttribute("data-sid-top")) return $("#sid-reader").scrollIntoView({block:"start"});
   if(t.dataset.jump){ const h=document.getElementById("ps-"+t.dataset.jump); return h&&h.scrollIntoView({behavior:"smooth",block:"start"}); }
   if(t.hasAttribute("data-today-portion")){ readerChapter=null; renderReader(); return $("#reader").scrollIntoView({block:"start"}); }
+  if(t.dataset.pstick) return psTick(+t.dataset.pstick);
   if(t.dataset.goto){ readerChapter=Math.min(150,Math.max(1,+t.dataset.goto)); renderReader(); return $("#reader").scrollIntoView({block:"start"}); }
   if(t.dataset.tsize){ tsize=Math.min(2.6,Math.max(1,Math.round((tsize+0.15*t.dataset.tsize)*100)/100)); try{localStorage.setItem("luach:tsize",tsize);}catch(e){} document.querySelectorAll(".tehillim,.siddur,.chumash").forEach(el=>el.style.setProperty("--tsize",tsize+"rem")); return; }
   if(t.hasAttribute("data-close")) return closeSheet();

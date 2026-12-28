@@ -539,7 +539,7 @@ async function offPrefetch(){
 const DEFAULTS = {
   settings:{loc:{name:"London",lat:51.5074,lon:-0.1278,tz:"Europe/London",il:false,src:"default"},candleMins:18,havdalah:"tzeit",meatWait:360,currency:"£",tzGoal:100,autoLoc:true},
   dates:{items:[]},
-  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{},mb:{}},parsha:{},ksa:{pos:1},my:{pos:0},mb:{pos:0,bm:null},ps:{}},
+  learning:{log:{haamek:{},daf:{},tehillim:{},tikkun:{},ksa:{},my:{},mb:{},mishnah:{}},parsha:{},mishnah:{m:"Shabbos",p:18,n:1,w:"מפני האורחים",at:"2026-12-28"},ksa:{pos:1},my:{pos:0},mb:{pos:0,bm:null},ps:{}},
   reminders:{items:[]},
   davening:{log:{}},
   studylog:{entries:[]},
@@ -753,6 +753,7 @@ const rangeTxt = a => a.b.split(":")[0]===a.e.split(":")[0] ? a.b+"–"+a.e.spli
 function parshaDone(plan){ return S.learning.parsha[plan.key] || {}; }
 const TRACKS = [
   {id:"haamek", name:"Ha'amek Davar · parasha", get:(d)=>{ const p=weekPlan(d); if(!p) return null; const bm=S.learning.bm; if(bm && bm.key===p.key) return {en:p.en+" · "+ALIYOT[bm.n][0]+" · continue from "+bm.c+":"+bm.v, he:"פרשת "+p.he+" · "+ALIYOT[bm.n][1]}; const n=aliyahOf(d), a=p.al[n]; return {en:p.en+" · "+ALIYOT[n][0]+" ("+rangeTxt(a)+")", he:"פרשת "+p.he+" · "+ALIYOT[n][1]}; }},
+  {id:"mishnah", name:"Mishnah · where I'm up to", get:()=>{ const m=S.learning.mishnah||{}; if(!m.m) return {en:"No place marked yet",he:""}; return {en:m.m+" · perek "+m.p+", mishnah "+m.n, he:m.w?"המשך מ: "+m.w:"פרק "+hc.gematriya(m.p)+" משנה "+hc.gematriya(m.n)}; }},
   {id:"ksa", name:"Kitzur Shulchan Aruch · siman a day", get:()=>{ const n=S.learning.ksa.pos; return {en:"Siman "+n+" of 221", he:"קיצור שולחן ערוך · סימן "+hc.gematriya(n)}; }},
   {id:"mb", name:"Mishnah Berurah · amud a day", get:()=>{ const L=S.learning.mb, p=MBIDX&&MBIDX.p[L.pos]; if(MBIDX&&!p) return {en:"Finished Orach Chayim", he:"משנה ברורה · סיימת"}; const bm=L.bm&&L.bm.p===L.pos?" · continue from se'if katan "+L.bm.k:""; return p?{en:"Siman "+p[0]+":"+(p[1]===p[2]?p[1]:p[1]+"–"+p[2])+bm, he:"משנה ברורה · סימן "+hc.gematriya(p[0])}:{en:"Orach Chayim with the Shulchan Aruch", he:"משנה ברורה"}; }},
   {id:"my", name:"Mesilat Yesharim · perek a day", get:()=>{ const n=S.learning.my.pos; const bm=S.learning.my.bm; return n>26?{en:"Finished all 26 perakim",he:"מסילת ישרים · סיימת"}:{en:(n===0?"Introduction":"Perek "+n+" of 26")+(bm&&bm.n===n?" · continue after paragraph "+(bm.p+1):""), he:"מסילת ישרים · "+(n===0?"הקדמה":"פרק "+hc.gematriya(n))}; }},
@@ -779,11 +780,11 @@ function renderLearning(){
     const x=trackText(t,today); const log=S.learning.log[t.id]||{}; const done=!!log[ymd(today)];
     let strip=""; for(let i=13;i>=0;i--){ const d=addDays(today,-i); const k=ymd(d); strip+=`<button class="${log[k]?"on":""} ${i===0?"td":""}" data-learn="${t.id}" data-day="${k}" aria-label="${esc(t.name)} ${fmtDay(d)}${log[k]?" done":""}" title="${fmtDay(d)}"></button>`; }
     const s=streak(t.id);
-    return `<div class="panel track">
+    return `<div class="panel track" id="track-${t.id}">
       <div class="label">${esc(t.name)}</div>
       <div class="what">${esc(x?x.en:"")}</div>
       <div class="what he">${esc(x?x.he:"")}</div>
-      ${t.id==="daf"?`<span class="small muted">Cycle 14 of the Bavli, one daf a day</span>`:t.id==="my"?`<button class="btn ghost" data-my style="align-self:flex-start;padding-inline:0">Learn today's perek below ↓</button><div class="small muted">${Math.min(27,S.learning.my.pos)} of 27 sections learned (introduction and 26 perakim)</div><div class="bar"><i style="width:${Math.min(27,S.learning.my.pos)/27*100}%"></i></div>`:t.id==="mb"?`<button class="btn ghost" data-mb style="align-self:flex-start;padding-inline:0">Learn today's Mishnah Berurah below ↓</button>${MBIDX?`<div class="small muted">${Math.min(S.learning.mb.pos,MBIDX.p.length)} of ${MBIDX.p.length} portions learned</div><div class="bar"><i style="width:${Math.min(S.learning.mb.pos,MBIDX.p.length)/MBIDX.p.length*100}%"></i></div>`:""}`:t.id==="ksa"?`<button class="btn ghost" data-ksa style="align-self:flex-start;padding-inline:0">Learn today's siman below ↓</button><div class="small muted">${S.learning.ksa.pos-1} of 221 simanim learned</div><div class="bar"><i style="width:${(S.learning.ksa.pos-1)/221*100}%"></i></div>`:t.id==="tikkun"?`<button class="btn ghost" data-tikkun style="align-self:flex-start;padding-inline:0">Say Tikkun HaKlali below ↓</button>`:t.id==="tehillim"?`<button class="btn ghost" data-read style="align-self:flex-start;padding-inline:0">Read today's Tehillim below ↓</button>`:`<button class="btn ghost" data-chumash style="align-self:flex-start;padding-inline:0">Learn today's aliyah below ↓</button>`}
+      ${t.id==="mishnah"?mishnahUI():t.id==="daf"?`<span class="small muted">Cycle 14 of the Bavli, one daf a day</span>`:t.id==="my"?`<button class="btn ghost" data-my style="align-self:flex-start;padding-inline:0">Learn today's perek below ↓</button><div class="small muted">${Math.min(27,S.learning.my.pos)} of 27 sections learned (introduction and 26 perakim)</div><div class="bar"><i style="width:${Math.min(27,S.learning.my.pos)/27*100}%"></i></div>`:t.id==="mb"?`<button class="btn ghost" data-mb style="align-self:flex-start;padding-inline:0">Learn today's Mishnah Berurah below ↓</button>${MBIDX?`<div class="small muted">${Math.min(S.learning.mb.pos,MBIDX.p.length)} of ${MBIDX.p.length} portions learned</div><div class="bar"><i style="width:${Math.min(S.learning.mb.pos,MBIDX.p.length)/MBIDX.p.length*100}%"></i></div>`:""}`:t.id==="ksa"?`<button class="btn ghost" data-ksa style="align-self:flex-start;padding-inline:0">Learn today's siman below ↓</button><div class="small muted">${S.learning.ksa.pos-1} of 221 simanim learned</div><div class="bar"><i style="width:${(S.learning.ksa.pos-1)/221*100}%"></i></div>`:t.id==="tikkun"?`<button class="btn ghost" data-tikkun style="align-self:flex-start;padding-inline:0">Say Tikkun HaKlali below ↓</button>`:t.id==="tehillim"?`<button class="btn ghost" data-read style="align-self:flex-start;padding-inline:0">Read today's Tehillim below ↓</button>`:`<button class="btn ghost" data-chumash style="align-self:flex-start;padding-inline:0">Learn today's aliyah below ↓</button>`}
       ${t.id==="haamek"?(()=>{ const p=weekPlan(today); if(!p) return ""; const n=Object.keys(parshaDone(p)).length; return `<div class="small muted">${n} of 7 aliyot of ${esc(p.en)} learned</div><div class="bar"><i style="width:${n/7*100}%"></i></div>`; })():""}
       <button class="done-btn" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?CHECK_SVG+"Done today":"Mark today as done"}</button>
       <div class="streak"><span class="small muted">Current streak</span><b>${s} ${s===1?"day":"days"}</b></div>
@@ -792,10 +793,19 @@ function renderLearning(){
     </div>`;
   }).join("");
 }
+function mishnahUI(){ const m=S.learning.mishnah||{};
+  return `${m.at?`<div class="small muted">Marked ${esc(fmtDay(new Date(m.at+"T12:00")))}. Pick up from here next time.</div>`:""}<details><summary class="btn ghost" style="align-self:flex-start;padding-inline:0;cursor:pointer">Move my place</summary>
+  <form id="mishnah-form" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+    <label class="field" style="grid-column:1/-1"><span>Masechta</span><input type="text" id="mi-m" required maxlength="40" value="${esc(m.m||"")}"></label>
+    <label class="field"><span>Perek</span><input type="number" id="mi-p" required min="1" max="30" inputmode="numeric" value="${esc(m.p||1)}"></label>
+    <label class="field"><span>Mishnah</span><input type="number" id="mi-n" required min="1" max="40" inputmode="numeric" value="${esc(m.n||1)}"></label>
+    <label class="field" style="grid-column:1/-1"><span>Start next time from (optional)</span><input type="text" id="mi-w" maxlength="80" dir="rtl" value="${esc(m.w||"")}" placeholder="the first words to say next"></label>
+    <button class="btn primary" style="grid-column:1/-1">Save my place</button>
+  </form></details>`; }
 function renderLearnMini(){
   const today=tzNow();
   $("#learn-mini").innerHTML = TRACKS.map(t=>{ const x=trackText(t,today); const done=!!(S.learning.log[t.id]||{})[ymd(today)];
-    return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div class="label">${esc(t.name.split(" · ")[0])}</div>${t.id==="daf"?`<span>${esc(x?x.en:"")}</span>`:`<a href="#learning" ${t.id==="tehillim"?"data-read-link":t.id==="tikkun"?"data-tikkun-link":t.id==="ksa"?"data-ksa-link":t.id==="mb"?"data-mb-link":t.id==="my"?"data-my-link":"data-chumash-link"}>${esc(x?x.en:"")}</a>`}</div><button class="btn ${done?"":"primary"}" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done ✓":"Mark done"}</button></div>`; }).join("").replace('border-top:1px solid var(--line)','border-top:0');
+    return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><div style="min-width:0"><div class="label">${esc(t.name.split(" · ")[0])}</div>${t.id==="daf"?`<span>${esc(x?x.en:"")}</span>`:`<a href="#learning" ${t.id==="tehillim"?"data-read-link":t.id==="tikkun"?"data-tikkun-link":t.id==="ksa"?"data-ksa-link":t.id==="mb"?"data-mb-link":t.id==="my"?"data-my-link":t.id==="mishnah"?"data-mishnah-link":"data-chumash-link"}>${esc(x?x.en:"")}</a>`}</div><button class="btn ${done?"":"primary"}" data-learn="${t.id}" data-day="${ymd(today)}" aria-pressed="${done}">${done?"Done ✓":"Mark done"}</button></div>`; }).join("").replace('border-top:1px solid var(--line)','border-top:0');
 }
 
 /* ---------- tehillim reader ---------- */
@@ -1717,6 +1727,7 @@ function showTab(id){
 
 /* ---------- events ---------- */
 document.addEventListener("click", e=>{
+  if(e.target.closest("[data-mishnah-link]")){ e.preventDefault(); showTab("learning"); return setTimeout(()=>{ const x=$("#track-mishnah"); x&&x.scrollIntoView({behavior:"smooth",block:"start"}); },30); }
   if(e.target.closest("[data-my-link]")){ e.preventDefault(); return goMy(); }
   if(e.target.closest("[data-ksa-link]")){ e.preventDefault(); return goKsa(); }
   if(e.target.closest("[data-mb-link]")){ e.preventDefault(); return goMb(); }
@@ -1785,6 +1796,7 @@ document.addEventListener("submit", e=>{
     S.dates.items.push({id:uid(), name, type:$("#df-type").value, gdate:v, afterSunset:$("#df-sunset").checked, hd:h.getDate(), hm:h.getMonth(), hy:h.getFullYear()});
     save("dates"); e.target.reset(); dfPreview(); renderMyDates(); renderCalendar(); renderUpcoming(); toast("Added "+name);
   }
+  if(e.target.id==="mishnah-form"){ const p=parseInt($("#mi-p").value,10), n=parseInt($("#mi-n").value,10), m=$("#mi-m").value.trim(); if(m&&p>=1&&n>=1){ S.learning.mishnah={m,p,n,w:$("#mi-w").value.trim(),at:ymd(tzNow())}; save("learning"); renderLearning(); renderLearnMini(); toast("Place saved: "+m+" "+p+":"+n); } return; }
   if(e.target.id==="mb-form"){ const n=parseInt($("#mb-n").value,10); if(MBIDX&&n>=1&&n<=697){ const i=MBIDX.p.findIndex(x=>x[0]>=n); if(i>=0) mbGo(i); } return; }
   if(e.target.id==="ksa-form"){ const n=parseInt($("#ksa-n").value,10); if(n>=1&&n<=221){ ksaView=n===S.learning.ksa.pos?null:n; renderKsa(); $("#ksa").scrollIntoView({block:"start"}); } return; }
   if(e.target.id==="goto-form"){ const n=parseInt($("#goto-n").value,10); if(n>=1&&n<=150){ readerChapter=n; renderReader(); $("#reader").scrollIntoView({block:"start"}); } return; }

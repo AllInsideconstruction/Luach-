@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142a61">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Music">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Music</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f3f5f9; --surface:#ffffff; --ink:#18213a; --muted:#5b6582; --line:#dde2ec;
+  --accent:#1f3f8f; --accent-soft:#e4eaf8; --band:#142a61; --band-ink:#f2f5fc;
+  --gold:#b0861e; --good:#2f7a4f; --rec:#c0392b; --rec-soft:#fbe7e4;
+  --f-display:Georgia,"Times New Roman",serif;
+  --f-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0e1322; --surface:#161d31; --ink:#e6eaf5; --muted:#99a3bf; --line:#283150;
+  --accent:#8eaaf2; --accent-soft:#1e2a4c; --band:#0a1838; --band-ink:#eef2fc;
+  --gold:#e0b850; --good:#6fcf97; --rec:#ff7a6b; --rec-soft:#3a1c1a; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0}
+h1,h2{font-family:var(--f-display)}
+h2{font-size:21px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{background:var(--band);color:var(--band-ink);padding-top:env(safe-area-inset-top,0px)}
+.band .wrap{min-height:58px;padding-block:12px;display:flex;align-items:center;gap:12px}
+.band img{width:34px;height:34px;border-radius:8px}
+.band h1{font-size:23px}
+main{display:flex;flex-direction:column;gap:16px;padding-block:18px calc(190px + env(safe-area-inset-bottom,0px))}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row input{flex:1 1 170px}
+.row select{flex:0 1 160px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:8px;padding:9px 15px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn:disabled{opacity:.5;cursor:default}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;font-size:14px}
+.msg{border-radius:8px;padding:10px 12px;font-size:14px;background:var(--accent-soft);overflow-wrap:anywhere}
+.msg.err{background:var(--rec-soft);color:var(--rec)}
+.list{display:flex;flex-direction:column}
+.album{border-top:1px solid var(--line)}
+.album>button{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 2px}
+.t1{display:block;font-weight:600;overflow-wrap:anywhere}
+.t2{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.tracks{padding:0 0 12px}
+.track{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line);min-height:56px}
+.track .main{flex:1;min-width:0;text-align:left;background:none;border:0;padding:8px 2px}
+.track.now .t1{color:var(--accent)}
+.ic{flex:none;min-width:44px;height:44px;border:0;background:none;color:var(--accent);display:grid;place-items:center;border-radius:8px;font-size:13px;font-weight:700;padding:0}
+.ic svg,.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.done{color:var(--good)} .ic.bad{color:var(--rec)} .ic.on{background:var(--accent-soft)}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;margin:0}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.player{border-bottom:1px solid var(--line);padding-block:8px}
+.player .top{display:flex;align-items:center}
+.player .who{flex:1;min-width:0}
+.player .who span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seek input{flex:1;padding:0;accent-color:var(--accent)}
+.nav{display:flex;justify-content:center}
+.nav button{flex:1;max-width:200px;background:none;border:0;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:12px;font-weight:600}
+.nav button[aria-current=page]{color:var(--accent)}
+.nav button:focus-visible{outline-offset:-3px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);width:min(420px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:#0008}
+dialog form{display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><img src="icon.svg" alt=""><h1>Music</h1></div></header>
+
+<main class="wrap">
+  <section class="panel" data-tab="find">
+    <h2>Find free music</h2>
+    <form class="row" id="sf">
+      <label class="sr" for="q">Song, singer or style</label>
+      <input id="q" type="search" placeholder="Song, singer or style" autocomplete="off" enterkeyhint="search">
+      <button class="btn">Search</button>
+    </form>
+    <div class="row"><label class="sr" for="kind">Which recordings</label><select id="kind" style="flex:1 1 100%"><option value="all">All free recordings</option><option value="old">Old recordings only</option></select></div>
+    <div class="row" id="chips"></div>
+    <div id="fmsg" class="msg" role="status" hidden></div>
+    <div id="results" class="list"></div>
+    <button type="button" class="btn ghost" id="more" hidden>Show more</button>
+    <p class="hint">Searches the Internet Archive for recordings listed there under an open licence, or dated early enough to be out of copyright in the USA. Whoever uploaded a recording says what its licence is, and some get it wrong. Check the licence before sharing a recording or using it for work.</p>
+  </section>
+
+  <section class="panel" data-tab="library" hidden>
+    <h2>My music</h2>
+    <div class="row" id="libtools">
+      <label class="sr" for="lq">Search my music</label>
+      <input id="lq" type="search" placeholder="Search my music" autocomplete="off">
+      <label class="sr" for="sort">Sort by</label>
+      <select id="sort"><option value="new">Newest first</option><option value="title">Title</option><option value="artist">Singer</option></select>
+    </div>
+    <div class="row" id="libplay"><button type="button" class="btn" id="playall">Play all</button><button type="button" class="btn ghost" id="shufall">Shuffle</button></div>
+    <div id="lib" class="list"></div>
+    <p class="hint" id="space"></p>
+  </section>
+
+  <section class="panel" data-tab="add" hidden>
+    <h2>Add from my phone</h2>
+    <p class="hint">Pick songs you already have. Your phone's file picker can also open Google Drive, iCloud and Dropbox if you use them.</p>
+    <input id="files" type="file" multiple accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" class="sr" tabindex="-1" aria-hidden="true">
+    <div><button type="button" class="btn" id="pick">Choose songs</button></div>
+    <div id="amsg" class="msg" role="status" hidden></div>
+  </section>
+  <section class="panel" data-tab="add" hidden>
+    <h2>Add from a link</h2>
+    <p class="hint">Paste the link to a song or shiur on a website that offers it for download. An Internet Archive page link works too.</p>
+    <form class="row" id="lf">
+      <label class="sr" for="url">Link to the song</label>
+      <input id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" required>
+      <button class="btn" id="lgo">Save</button>
+    </form>
+    <div id="lmsg" class="msg" role="status" hidden></div>
+    <div id="lres" class="list"></div>
+  </section>
+</main>
+
+<div class="foot">
+  <div class="player wrap" id="player" hidden>
+    <div class="top">
+      <div class="who"><span class="t1" id="pt"></span><span class="t2" id="pa"></span></div>
+      <button type="button" class="ic" id="prev" aria-label="Previous"></button>
+      <button type="button" class="ic" id="pp" aria-label="Play"></button>
+      <button type="button" class="ic" id="next" aria-label="Next"></button>
+      <button type="button" class="ic" id="rep" aria-label="Repeat" aria-pressed="false"></button>
+    </div>
+    <div class="seek"><span id="cur">0:00</span><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position in the song"><span id="dur">0:00</span></div>
+  </div>
+  <nav class="nav" aria-label="Sections">
+    <button type="button" data-go="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Find</button>
+    <button type="button" data-go="library"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>My music</button>
+    <button type="button" data-go="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+  </nav>
+</div>
+
+<dialog id="dlg" aria-labelledby="dh"><form method="dialog">
+  <h2 id="dh">Song options</h2>
+  <label>Title<input id="dt"></label>
+  <label>Singer<input id="da"></label>
+  <a id="dsrc" target="_blank" rel="noopener" class="hint"></a>
+  <div class="row"><button class="btn" value="save">Save changes</button><button class="btn ghost" value="cancel" formnovalidate>Close</button></div>
+  <div class="row"><button type="button" class="btn ghost" id="dexp">Save a copy to Files</button><button type="button" class="btn ghost" id="ddel" style="color:var(--rec);border-color:var(--rec)">Delete</button></div>
+</form></dialog>
+<audio id="au" preload="auto"></audio>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const one = v => Array.isArray(v) ? v.join(", ") : v || "";
+const mmss = s => { s = Math.floor(s); if (!isFinite(s)) return "0:00"; const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.max(.1, n / 1e6).toFixed(1) + " MB";
+const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const IC = {
+  down: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), done: svg('<path d="M5 13l4 4L19 7"/>'), more: svg('<path d="M5 12h.01M12 12h.01M19 12h.01"/>'),
+  play: svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>'), pause: svg('<path d="M8 5v14M16 5v14"/>'),
+  prev: svg('<path d="M19 5L9 12l10 7zM5 5v14"/>'), next: svg('<path d="M5 5l10 7-10 7zM19 5v14"/>'), rep: svg('<path d="M4 11V9a3 3 0 013-3h12M16 3l3 3-3 3M20 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3"/>')
+};
+const say = (id, text, err) => { const e = $(id); e.hidden = !text; e.textContent = text || ""; e.classList.toggle("err", !!err); };
+
+/* ---------- storage: details and sound kept apart, so the list opens quickly ---------- */
+const dbp = new Promise((ok, no) => {
+  const r = indexedDB.open("music-app", 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore("tracks", {keyPath: "id"}); r.result.createObjectStore("sound"); };
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+dbp.catch(() => {});
+async function tx(mode, fn) {
+  const t = (await dbp).transaction(["tracks", "sound"], mode);
+  return new Promise((ok, no) => {
+    const r = fn(t.objectStore("tracks"), t.objectStore("sound"));
+    t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error || new Error("Could not save"));
+  });
+}
+let tracks = [];
+const has = id => tracks.some(t => t.id === id);
+async function store(t, blob) {
+  t = {...t, size: blob.size, added: Date.now()};
+  await tx("readwrite", (a, b) => { a.put(t); b.put(blob, t.id); });
+  tracks = tracks.filter(x => x.id !== t.id).concat(t);
+  navigator.storage?.persist?.().catch(() => {});
+  drawLib();
+}
+const why = e => e?.name === "QuotaExceededError" ? "There isn't enough space on this phone. Delete some songs and try again." : "The song could not be saved on this phone.";
+
+/* ---------- tabs ---------- */
+function go(tab) {
+  document.querySelectorAll("[data-tab]").forEach(s => s.hidden = s.dataset.tab !== tab);
+  document.querySelectorAll("[data-go]").forEach(b => b.dataset.go === tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  scrollTo(0, 0);
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go));
+
+/* ---------- Internet Archive ---------- */
+const IA = "https://archive.org";
+async function getJSON(u) {
+  const c = new AbortController(), timer = setTimeout(() => c.abort(), 30000);
+  try { const r = await fetch(u, {signal: c.signal}); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+  finally { clearTimeout(timer); }
+}
+// Record companies whose shop CDs have been uploaded with a free licence they never gave.
+const NOTFREE = '"Hed Arzi" OR "MCI Production" OR "Clasikaletet"';
+function iaQuery(text) {
+  const words = text.replace(/[^\p{L}\p{N}\p{M}\s]/gu, " ").split(/\s+/).filter(w => w && !/^(AND|OR|NOT|TO)$/.test(w));
+  if (!words.length) return "";
+  // Recordings leave US copyright on 1 January, 101 years after the year before.
+  const old = `date:[1800-01-01 TO ${new Date().getFullYear() - 101}-12-31]`;
+  return words.map(w => `(title:(${w}) OR creator:(${w}) OR subject:(${w}))`).join(" AND ") + ` AND mediatype:(audio) AND NOT collection:(librivoxaudio OR audio_bookspoetry OR oldtimeradio OR radioprograms OR podcasts OR audio_podcast OR audio_religion) AND NOT access-restricted-item:(true) AND NOT creator:(${NOTFREE}) AND ` + ($("kind").value === "old" ? old : `(licenseurl:(*creativecommons*) OR licenseurl:(*publicdomain*) OR ${old})`);
+}
+const known = {};   // song id -> details, for everything on screen
+let page = 1, lastQ = "", searchNo = 0;
+async function search(text, more) {
+  const q = iaQuery(text);
+  if (!q) return say("fmsg", "Type a song, singer or style to search for.");
+  page = more ? page + 1 : 1; lastQ = text;
+  const mine = ++searchNo;
+  if (!more) $("results").innerHTML = "";
+  $("more").hidden = true; say("fmsg", "Searching…");
+  const p = new URLSearchParams({q, rows: 25, page, output: "json"});
+  for (const f of ["identifier", "title", "creator", "date", "licenseurl"]) p.append("fl[]", f);
+  p.append("sort[]", "downloads desc");
+  try {
+    const {response: r} = await getJSON(IA + "/advancedsearch.php?" + p);
+    if (mine !== searchNo) return;
+    say("fmsg", r.numFound ? "" : "Nothing found. Try fewer words, or another spelling.");
+    r.docs.forEach(d => $("results").append(album(d)));
+    $("more").hidden = page * 25 >= r.numFound;
+  } catch (e) {
+    if (mine !== searchNo) return;
+    if (more) { page--; $("more").hidden = false; }
+    say("fmsg", navigator.onLine ? "The Internet Archive isn't answering just now. Please try again in a minute." : "You're offline. Songs you've saved still play in My music.", true);
+  }
+}
+const licence = u => { u = one(u); let m;
+  if (/publicdomain/.test(u)) return "Public domain";
+  if ((m = u.match(/licenses\/([a-z-]+)/))) return "Creative Commons " + m[1].toUpperCase();
+  return u ? "Open licence" : ""; };
+function album(d, open) {
+  const el = document.createElement("div"); el.className = "album";
+  const sub = [one(d.creator), String(one(d.date)).slice(0, 4), licence(d.licenseurl) || "Old recording"].filter(Boolean).join(" · ");
+  el.innerHTML = `<button type="button" aria-expanded="false"><span class="t1" dir="auto">${esc(one(d.title) || d.identifier)}</span><span class="t2" dir="auto">${esc(sub)}</span></button><div class="tracks" hidden></div>`;
+  const b = el.firstChild, box = el.lastChild;
+  b.onclick = async () => {
+    box.hidden = !box.hidden; b.setAttribute("aria-expanded", !box.hidden);
+    if (box.hidden || box.dataset.ok) return;
+    box.innerHTML = '<p class="hint">Loading songs…</p>';
+    try { drawTracks(box, iaTracks(await getJSON(`${IA}/metadata/${encodeURIComponent(d.identifier)}`), d.identifier)); box.dataset.ok = 1; }
+    catch (e) { box.innerHTML = '<p class="msg err">The songs could not be loaded. Tap the title to try again.</p>'; }
+  };
+  if (open) b.onclick();
+  return el;
+}
+const free = m => /creativecommons|publicdomain/.test(one(m.licenseurl)) || (parseInt(one(m.date)) || 9999) <= new Date().getFullYear() - 101;
+function iaTracks(j, ident) {
+  const m = j.metadata || {}, best = new Map();
+  if (j.is_dark || String(m["access-restricted-item"]) === "true" || !free(m)) return [];
+  const rank = f => /\.mp3$/i.test(f.name) ? (/64Kbps/i.test(f.format) ? 1 : f.source === "derivative" ? 3 : 2) : /\.m4a$/i.test(f.name) ? 1 : 0;
+  for (const f of j.files || []) {
+    if (!rank(f) || String(f.private) === "true" || /_sample\.mp3$/i.test(f.name)) continue;
+    const k = (f.source === "derivative" && typeof f.original === "string" ? f.original : f.name).replace(/\.[^.]+$/, "");
+    if (!best.has(k) || rank(f) > rank(best.get(k))) best.set(k, f);
+  }
+  const orig = Object.fromEntries((j.files || []).map(f => [f.name, f]));
+  return [...best.values()].map(f => {
+    const o = orig[f.original] || {}, src = `${IA}/download/${encodeURIComponent(ident)}/${f.name.split("/").map(encodeURIComponent).join("/")}`;
+    const len = String(f.length || o.length || "");
+    return {id: src, src, page: `${IA}/details/${encodeURIComponent(ident)}`, title: one(f.title || o.title) || nice(f.name), artist: one(f.artist || f.creator || o.artist || o.creator || m.creator), album: one(m.title),
+      secs: len.includes(":") ? len.split(":").reduce((a, x) => a * 60 + +x, 0) : +len || 0, bytes: +f.size || 0, no: parseInt(f.track || o.track) || 0};
+  }).sort((a, b) => a.no - b.no || a.src.localeCompare(b.src, undefined, {numeric: true}));
+}
+const nice = n => { n = n.split("/").pop().replace(/\.[^.]+$/, ""); try { n = decodeURIComponent(n); } catch (e) {} return n.replace(/_/g, " ").trim() || "Song"; };
+function drawTracks(box, list) {
+  if (!list.length) { box.innerHTML = '<p class="hint">There are no free songs to save here.</p>'; return; }
+  list.forEach(t => known[t.id] = t);
+  box.innerHTML = (list.length > 1 ? `<p><button type="button" class="btn ghost all">Save all ${list.length}${list.every(t => t.bytes) ? ` (${mb(list.reduce((a, t) => a + t.bytes, 0))})` : ""}</button></p>` : "") +
+    list.map(t => row(t, `<button type="button" class="ic" data-dl="${esc(t.id)}"></button>`)).join("");
+  box.onclick = e => {
+    const d = e.target.closest("[data-dl]"), p = e.target.closest("[data-play]");
+    if (e.target.closest(".all")) list.forEach(t => queueDl(t));
+    else if (d) { const id = d.dataset.dl; dls[id] && !dls[id].bad ? cancelDl(id) : queueDl(known[id]); }
+    else if (p) playList(list, list.findIndex(t => t.id === p.dataset.play));
+  };
+  marks();
+}
+const row = (t, btn) => `<div class="track" data-id="${esc(t.id)}"><button type="button" class="main" data-play="${esc(t.id)}"><span class="sr">Play </span><span class="t1" dir="auto">${esc(t.title)}</span><span class="t2" dir="auto">${esc([t.artist, t.secs ? mmss(t.secs) : "", t.size || t.bytes ? mb(t.size || t.bytes) : ""].filter(Boolean).join(" · "))}</span></button>${btn}</div>`;
+
+/* ---------- downloads, one at a time ---------- */
+const dls = {}; let busy = false; const waiting = [];
+function queueDl(t) { if (has(t.id) || (dls[t.id] && !dls[t.id].bad)) return; dls[t.id] = {t, pct: null, ctl: new AbortController()}; waiting.push(t.id); marks(); pump(); }
+function cancelDl(id) { dls[id].ctl.abort(); const i = waiting.indexOf(id); if (i >= 0) { waiting.splice(i, 1); delete dls[id]; } marks(); }
+async function pump() {
+  if (busy) return; busy = true;
+  while (waiting.length) {
+    const id = waiting.shift(), d = dls[id];
+    try {
+      const blob = await grab(d.t.src, d.ctl.signal, p => { d.pct = p; marks(id); });
+      await store(d.t, blob); delete dls[id];
+    } catch (e) {
+      if (d.ctl.signal.aborted) delete dls[id];
+      else { d.bad = true; say("fmsg", `“${d.t.title}” did not save. ${e.name === "QuotaExceededError" ? why(e) : "Check your internet, then tap the red arrow to try again."}`, true); }
+    }
+    marks();
+  }
+  busy = false;
+}
+const TYPES = {mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac"};
+const ext = n => (String(n).split(/[?#]/)[0].match(/\.([a-z0-9]{2,4})$/i) || [])[1]?.toLowerCase();
+async function grab(url, signal, onPct) {
+  const r = await fetch(url, {signal, referrerPolicy: "no-referrer"});
+  if (!r.ok) throw Object.assign(new Error("HTTP " + r.status), {status: r.status});
+  let type = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const byName = TYPES[ext(url)] || TYPES[ext(r.url)];
+  if (!type.startsWith("audio/")) {
+    if (type.startsWith("text/") || !byName) { r.body?.cancel(); throw Object.assign(new Error("not audio"), {notAudio: true}); }
+    type = byName;
+  }
+  const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0, shown = -1;
+  for (;;) {
+    const {done, value} = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    const p = total ? Math.min(99, Math.floor(got / total * 100)) : null;
+    if (p !== shown) onPct?.(shown = p);
+  }
+  if (!got) throw new Error("empty");
+  return new Blob(parts, {type});
+}
+function marks(only) {
+  document.querySelectorAll("[data-dl]").forEach(b => {
+    const id = b.dataset.dl; if (only && id !== only) return;
+    const d = dls[id], s = has(id), name = known[id]?.title || "";
+    b.className = "ic" + (s ? " done" : d?.bad ? " bad" : ""); b.disabled = s;
+    b.innerHTML = s ? IC.done : d && !d.bad ? (d.pct == null ? "…" : d.pct + "%") : IC.down;
+    b.setAttribute("aria-label", s ? `${name} is saved` : d && !d.bad ? `Stop saving ${name}` : `Save ${name}`);
+  });
+}
+
+/* ---------- library ---------- */
+function shown() {
+  const q = $("lq").value.trim().toLowerCase(), s = $("sort").value;
+  const l = tracks.filter(t => !q || [t.title, t.artist, t.album].join(" ").toLowerCase().includes(q));
+  return l.sort(s === "new" ? (a, b) => b.added - a.added : (a, b) => (a[s] || "\uffff").localeCompare(b[s] || "\uffff") || a.title.localeCompare(b.title));
+}
+function drawLib() {
+  const l = shown(); $("libtools").hidden = !tracks.length; $("libplay").hidden = !l.length;
+  $("lib").innerHTML = l.length ? l.map(t => row(t, `<button type="button" class="ic" data-opt="${esc(t.id)}" aria-label="Options for ${esc(t.title)}">${IC.more}</button>`)).join("")
+    : `<p class="empty">${tracks.length ? "No songs match." : "No songs yet. Save some from Find, or add your own in Add."}</p>`;
+  $("space").textContent = tracks.length ? `${tracks.length} ${tracks.length === 1 ? "song" : "songs"}, ${mb(tracks.reduce((a, t) => a + t.size, 0))}. Kept on this phone only. Clearing the browser's data deletes them.` : "";
+  marks(); hi();
+}
+$("lq").oninput = $("sort").onchange = drawLib;
+$("playall").onclick = () => playList(shown(), 0);
+$("shufall").onclick = () => { const l = shown(); for (let i = l.length; i > 1;) { const j = Math.floor(Math.random() * i--); [l[i], l[j]] = [l[j], l[i]]; } playList(l, 0); };
+let ed = null, edBlob = null;
+$("lib").onclick = e => {
+  const p = e.target.closest("[data-play]"), o = e.target.closest("[data-opt]");
+  if (p) { const l = shown(); playList(l, l.findIndex(t => t.id === p.dataset.play)); }
+  if (o) {
+    ed = tracks.find(t => t.id === o.dataset.opt); edBlob = null; $("dt").value = ed.title; $("da").value = ed.artist || "";
+    const a = $("dsrc"); a.hidden = !ed.page; if (ed.page) { a.href = ed.page; a.textContent = "Where this came from"; }
+    // Fetched now, because the Share menu must open straight from the tap.
+    const id = ed.id; $("dexp").disabled = true; tx("readonly", (_, b) => b.get(id)).then(b => { if (ed?.id === id) { edBlob = b; $("dexp").disabled = !b; } }).catch(() => {});
+    $("dlg").returnValue = ""; $("dlg").showModal();
+  }
+};
+$("dlg").onclose = async () => {
+  if ($("dlg").returnValue !== "save") return;
+  const t = {...ed, title: $("dt").value.trim() || ed.title, artist: $("da").value.trim()};
+  try { await tx("readwrite", a => { a.put(t); }); tracks = tracks.map(x => x.id === t.id ? t : x); drawLib(); } catch (e) { alert(why(e)); }
+};
+$("ddel").onclick = async () => {
+  if (!confirm(`Delete “${ed.title}” from this phone?`)) return;
+  try { await tx("readwrite", (a, b) => { a.delete(ed.id); b.delete(ed.id); }); } catch (e) { return alert("The song could not be deleted. Please try again."); }
+  tracks = tracks.filter(t => t.id !== ed.id); $("dlg").close("cancel"); drawLib();
+};
+$("dexp").onclick = async () => {
+  const kind = {"audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/flac": "flac", "audio/x-flac": "flac", "audio/aac": "aac"}[edBlob.type] || ext(ed.src || ed.file) || "mp3";
+  const f = new File([edBlob], [ed.artist, ed.title].filter(Boolean).join(" - ").replace(/[\\/:*?"<>|]/g, " ").slice(0, 120) + "." + kind, {type: edBlob.type});
+  if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({files: [f]})) {
+    try { return await navigator.share({files: [f]}); } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+
+/* ---------- add from phone ---------- */
+$("pick").onclick = () => $("files").click();
+$("files").onchange = async () => {
+  const fs = [...$("files").files]; $("files").value = ""; let ok = 0, dup = 0; const bad = [];
+  for (const f of fs) {
+    say("amsg", `Adding ${ok + dup + bad.length + 1} of ${fs.length}…`);
+    const type = f.type.startsWith("audio/") ? f.type : TYPES[ext(f.name)], id = `file:${f.name}:${f.size}`;
+    if (!type) { bad.push(`${f.name} isn't a song file.`); continue; }
+    if (has(id)) { dup++; continue; }
+    try {
+      const tag = await id3(f), n = nice(f.name), m = n.match(/^(.+?) [-–] (.+)$/);
+      // A real copy: a picked file can stop being readable later.
+      const blob = new Blob([await f.arrayBuffer()], {type});
+      await store({id, file: f.name, title: tag.TIT2 || (m ? m[2] : n), artist: tag.TPE1 || (m && !/^\d+$/.test(m[1]) ? m[1] : ""), album: tag.TALB || ""}, blob); ok++;
+    } catch (e) { bad.push(`${f.name}: ${why(e)}`); if (e?.name === "QuotaExceededError") break; }
+  }
+  if (fs.length) say("amsg", [ok ? `${ok} ${ok === 1 ? "song" : "songs"} added to My music.` : "", dup ? `${dup} already there.` : "", ...bad].filter(Boolean).join(" "), bad.length);
+};
+async function id3(f) {   // title, singer and album written inside an MP3
+  const out = {};
+  try {
+    const h = new Uint8Array(await f.slice(0, 10).arrayBuffer());
+    if (String.fromCharCode(h[0], h[1], h[2]) !== "ID3" || h[3] < 3 || h[3] > 4) return out;
+    const sync = (a, i) => a[i] << 21 | a[i + 1] << 14 | a[i + 2] << 7 | a[i + 3];
+    const a = new Uint8Array(await f.slice(10, 10 + Math.min(sync(h, 6), 4e6)).arrayBuffer()), v = new DataView(a.buffer);
+    let i = h[5] & 64 ? (h[3] === 4 ? sync(a, 0) : 4 + v.getUint32(0)) : 0;
+    while (i + 10 < a.length && a[i]) {
+      const k = String.fromCharCode(...a.subarray(i, i + 4)), n = h[3] === 4 ? sync(a, i + 4) : v.getUint32(i + 4);
+      if (n < 1) break;
+      if (/^(TIT2|TPE1|TALB)$/.test(k)) {
+        const enc = a[i + 10], b = a.subarray(i + 11, i + 10 + n);
+        const cs = enc === 3 ? "utf-8" : enc === 2 || (enc === 1 && b[0] === 254) ? "utf-16be" : enc === 1 ? "utf-16le" : "windows-1252";
+        out[k] = new TextDecoder(cs).decode(b).replace(/\0+$/, "").replace(/\0+/g, ", ").trim();
+      }
+      i += 10 + n;
+    }
+  } catch (e) {}
+  return out;
+}
+
+/* ---------- add from a link ---------- */
+const NO = /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|spotify\.com|music\.apple\.com|itunes\.apple\.com|soundcloud\.com|deezer\.com|tidal\.com|music\.amazon\.[a-z.]+)$/i;
+$("lf").onsubmit = async e => {
+  e.preventDefault(); $("lres").innerHTML = "";
+  let u; try { u = new URL($("url").value.trim()); } catch (x) { return say("lmsg", "That doesn't look like a full link. It should start with https://", true); }
+  if (u.protocol === "http:") u.protocol = "https:";
+  if (u.protocol !== "https:") return say("lmsg", "The link should start with https://", true);
+  if (NO.test(u.hostname)) return say("lmsg", "That service doesn't allow songs to be copied out of it. Use the download button in its own app, or buy the song and add the file above.", true);
+  const m = /(^|\.)archive\.org$/.test(u.hostname) && u.pathname.match(/^\/(?:details|embed)\/([^/]+)/);
+  if (m) { say("lmsg", ""); const id = decodeURIComponent(m[1]); return $("lres").append(album({identifier: id, title: id, licenseurl: "x"}, true)); }
+  if (has(u.href)) return say("lmsg", "You already have that one in My music.");
+  $("lgo").disabled = true; say("lmsg", "Saving…");
+  try {
+    const blob = await grab(u.href, undefined, p => say("lmsg", p == null ? "Saving…" : `Saving… ${p}%`)), tag = await id3(blob);
+    const title = tag.TIT2 || nice(u.pathname);
+    await store({id: u.href, src: u.href, page: u.href, title, artist: tag.TPE1 || "", album: tag.TALB || ""}, blob);
+    say("lmsg", `“${title}” is saved in My music.`); $("url").value = "";
+  } catch (x) {
+    if (x.name === "QuotaExceededError") say("lmsg", why(x), true);
+    else if (x.notAudio) say("lmsg", "That link opens a web page, not a song. On that page, press and hold its download button, copy the link, and paste it here.", true);
+    else if (x.status) say("lmsg", `That website refused the link (error ${x.status}). Check the link still works.`, true);
+    else if (!navigator.onLine) say("lmsg", "You're offline. Try again when you have internet.", true);
+    else {
+      say("lmsg", "This app couldn't fetch the song. Many websites don't let other apps fetch their files. Download it in your browser instead, then add it with Choose songs above. ", true);
+      const a = document.createElement("a"); a.href = u.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = "Open the link"; $("lmsg").append(a);
+    }
+  }
+  $("lgo").disabled = false;
+};
+
+/* ---------- player ---------- */
+const au = $("au"); let list = [], at = 0, repeat = false, playNo = 0, ready = null, nowUrl = "", dragging = false;
+const now = () => list[at];
+async function urlFor(t) {
+  if (has(t.id)) { const b = await tx("readonly", (_, s) => s.get(t.id)); if (b) return URL.createObjectURL(b); }
+  return t.src || "";
+}
+const drop = u => { if (u?.startsWith("blob:")) URL.revokeObjectURL(u); };
+function playList(l, i) { if (!l.length) return; list = l.slice(); start(Math.max(0, i)); }
+async function start(i) {
+  at = i; const t = now(), n = ++playNo; let u;
+  $("player").hidden = false; $("pt").textContent = t.title; $("pa").textContent = t.artist || t.album || "";
+  if ("mediaSession" in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({title: t.title, artist: t.artist || "", album: t.album || "", artwork: [{src: new URL("icon-512.png", location.href).href, sizes: "512x512", type: "image/png"}]});
+  hi();
+  // The next song is made ready early, so it can start straight away with the screen locked.
+  if (ready?.id === t.id) { u = ready.url; ready = null; }
+  else { try { u = await urlFor(t); } catch (e) { u = t.src || ""; } }
+  if (n !== playNo) return drop(u);
+  if (ready) { drop(ready.url); ready = null; }
+  au.src = u; drop(nowUrl); nowUrl = u;
+  au.play().catch(e => { if (e.name !== "AbortError" && n === playNo && e.name !== "NotAllowedError") fail(t); });
+  const nx = list[at + 1] || (repeat ? list[0] : null);
+  if (nx && nx.id !== t.id) urlFor(nx).then(url => { if (n === playNo) ready = {id: nx.id, url}; else drop(url); }).catch(() => {});
+}
+function fail(t) { $("pa").textContent = !has(t.id) && !navigator.onLine ? "Needs internet. Save it to play offline." : "This song would not play."; }
+function step(d) {
+  if (!list.length) return;
+  if (d < 0 && (au.currentTime > 4 || at === 0)) { au.currentTime = 0; return; }
+  if (at + d < list.length) start(at + d); else if (repeat) start(0);
+}
+$("prev").innerHTML = IC.prev; $("next").innerHTML = IC.next; $("rep").innerHTML = IC.rep; $("pp").innerHTML = IC.play;
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+$("pp").onclick = () => au.paused ? au.play().catch(() => fail(now())) : au.pause();
+$("rep").onclick = () => { repeat = !repeat; $("rep").classList.toggle("on", repeat); $("rep").setAttribute("aria-pressed", repeat); };
+au.onplay = au.onpause = () => { $("pp").innerHTML = au.paused ? IC.play : IC.pause; $("pp").setAttribute("aria-label", au.paused ? "Play" : "Pause"); };
+au.onended = () => step(1);
+au.ontimeupdate = au.onloadedmetadata = () => {
+  const d = isFinite(au.duration) ? au.duration : now()?.secs || 0;
+  $("dur").textContent = mmss(d); if (dragging) return;
+  $("cur").textContent = mmss(au.currentTime); $("pos").value = d ? au.currentTime / d * 1000 : 0;
+};
+$("pos").oninput = () => { dragging = true; if (isFinite(au.duration)) $("cur").textContent = mmss($("pos").value / 1000 * au.duration); };
+$("pos").onchange = () => { dragging = false; if (isFinite(au.duration)) au.currentTime = $("pos").value / 1000 * au.duration; };
+if ("mediaSession" in navigator) for (const [k, f] of [["play", () => au.play()], ["pause", () => au.pause()], ["previoustrack", () => step(-1)], ["nexttrack", () => step(1)], ["seekto", e => au.currentTime = e.seekTime]]) try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {}
+function hi() { const id = now()?.id; document.querySelectorAll(".track").forEach(r => r.classList.toggle("now", r.dataset.id === id)); }
+
+/* ---------- start ---------- */
+$("chips").innerHTML = ["Cantorial", "Josef Rosenblatt", "Klezmer", "Yiddish", "Violin", "Piano"].map(c => `<button type="button" class="chip">${c}</button>`).join("");
+$("chips").onclick = e => { const b = e.target.closest(".chip"); if (b) { $("q").value = b.textContent; search(b.textContent); } };
+$("sf").onsubmit = e => { e.preventDefault(); $("q").blur(); search($("q").value); };
+$("kind").onchange = () => { if ($("q").value.trim()) search($("q").value); };
+$("more").onclick = () => search(lastQ, true);
+go("find"); drawLib();
+tx("readonly", a => a.getAll()).then(r => { tracks = r; drawLib(); if (r.length) go("library"); })
+  .catch(() => { $("space").textContent = "This browser won't let the app save songs. Turn off private browsing and open it again."; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
